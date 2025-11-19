@@ -1,6 +1,7 @@
 import express from 'express';
 import pool from '../config/database.js';
 import whatsappService from '../services/whatsapp.service.js';
+import chartService from '../services/chart.service.js';
 import axios from 'axios';
 
 const router = express.Router();
@@ -256,31 +257,16 @@ router.post('/daily/whatsapp/bulk', async (req, res) => {
     console.log(`[WhatsApp Bulk] Found ${entries.length} entries`);
     console.log(`[WhatsApp Bulk] Sending to ${phoneNumbers.length} phone number(s)`);
 
-    // Format detailed caption for image
-    const caption = whatsappService.formatImageCaption(entries, reportDate);
+    // Format report message
+    const message = whatsappService.formatDailyReport(entries, reportDate);
+    console.log(`[WhatsApp Bulk] Message length: ${message.length} characters`);
 
-    // Generate table image
-    console.log(`[WhatsApp Bulk] Generating table image...`);
-    let imagePath;
-    try {
-      imagePath = await whatsappService.generateTableImage(entries, reportDate);
-      console.log(`[WhatsApp Bulk] Image generated: ${imagePath}`);
-    } catch (error) {
-      console.error(`[WhatsApp Bulk] Error generating image:`, error);
-      return res.status(500).json({
-        success: false,
-        message: 'Failed to generate report image',
-        error: error.message
-      });
-    }
-
-    // Send to all phone numbers (don't delete image after each send)
+    // Send to all phone numbers
     const results = [];
     for (const phoneNumber of phoneNumbers) {
       try {
-        console.log(`[WhatsApp Bulk] Sending image to: ${phoneNumber}`);
-        // Don't delete image after each send - we'll delete it after all sends
-        const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, caption, false);
+        console.log(`[WhatsApp Bulk] Sending message to: ${phoneNumber}`);
+        const sendResult = await whatsappService.sendMessage(phoneNumber, message);
         results.push({
           phoneNumber,
           success: sendResult.success,
@@ -296,17 +282,6 @@ router.post('/daily/whatsapp/bulk', async (req, res) => {
           error: error.message
         });
       }
-    }
-
-    // Clean up image file after all sends are complete
-    try {
-      const fs = await import('fs');
-      if (fs.existsSync(imagePath)) {
-        fs.unlinkSync(imagePath);
-        console.log(`[WhatsApp Bulk] Cleaned up image file: ${imagePath}`);
-      }
-    } catch (cleanupError) {
-      console.warn('[WhatsApp Bulk] Could not delete image file:', cleanupError);
     }
 
     const successCount = results.filter(r => r.success).length;
@@ -327,6 +302,216 @@ router.post('/daily/whatsapp/bulk', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to send bulk WhatsApp report',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/reports/charts/whatsapp
+ * Send pie chart images via WhatsApp for a specific month/year
+ * Body: { year, month, charts: ['process', 'customer', 'both'] }
+ */
+router.post('/charts/whatsapp', async (req, res) => {
+  try {
+    const { year, month, charts } = req.body;
+
+    if (!year || !month) {
+      return res.status(400).json({
+        success: false,
+        message: 'Year and month are required'
+      });
+    }
+
+    if (!charts || !Array.isArray(charts) || charts.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one chart type must be selected (process, customer, or both)'
+      });
+    }
+
+    // Validate month (1-12)
+    const monthNum = parseInt(month);
+    if (isNaN(monthNum) || monthNum < 1 || monthNum > 12) {
+      return res.status(400).json({
+        success: false,
+        message: 'Month must be between 1 and 12'
+      });
+    }
+
+    // Format month as YYYY-MM
+    const monthStr = `${year}-${String(monthNum).padStart(2, '0')}`;
+
+    // Fetch all configured WhatsApp phone numbers
+    const phoneResult = await pool.query(
+      `SELECT option_value as "phoneNumber"
+       FROM config_options
+       WHERE config_type = 'whatsapp_phone' AND is_active = true
+       ORDER BY display_order ASC, option_value ASC`
+    );
+
+    const phoneNumbers = phoneResult.rows.map(row => row.phoneNumber);
+
+    if (phoneNumbers.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No WhatsApp phone numbers configured. Please add phone numbers in the Config page.'
+      });
+    }
+
+    console.log(`[Chart Report] Preparing charts for ${monthStr}`);
+    console.log(`[Chart Report] Charts: ${charts.join(', ')}`);
+    console.log(`[Chart Report] Sending to ${phoneNumbers.length} phone number(s)`);
+
+    const monthName = new Date(parseInt(year), monthNum - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+    // Generate and send charts
+    const results = [];
+    const imagePaths = [];
+
+    try {
+      // Generate Process Distribution chart if needed
+      if (charts.includes('process') || charts.includes('both')) {
+        const processResult = await pool.query(
+          `SELECT 
+            process,
+            COUNT(*) as count
+          FROM dyeing_entries
+          WHERE TO_CHAR(entry_date, 'YYYY-MM') = $1
+            AND process IS NOT NULL AND process != ''
+          GROUP BY process
+          ORDER BY count DESC`,
+          [monthStr]
+        );
+
+        const totalCount = processResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+        const processData = processResult.rows.map(row => ({
+          name: row.process,
+          value: parseInt(row.count),
+          percentage: totalCount > 0 ? Math.round((parseInt(row.count) / totalCount) * 100) : 0
+        }));
+
+        if (processData.length > 0) {
+          const imagePath = await chartService.generatePieChart(
+            processData,
+            `Process Distribution - ${monthName}`,
+            ['#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#6366f1', '#14b8a6', '#ef4444', '#f59e0b', '#8b5cf6']
+          );
+          imagePaths.push(imagePath);
+
+          const processCaption = `Process Distribution data for ${monthName}`;
+
+          // Send to all phone numbers
+          for (const phoneNumber of phoneNumbers) {
+            try {
+              console.log(`[Chart Report] Sending process chart to: ${phoneNumber}`);
+              const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, processCaption, false);
+              results.push({
+                phoneNumber,
+                chartType: 'process',
+                success: sendResult.success,
+                messageId: sendResult.messageId,
+                error: sendResult.error
+              });
+            } catch (error) {
+              console.error(`[Chart Report] Error sending process chart to ${phoneNumber}:`, error);
+              results.push({
+                phoneNumber,
+                chartType: 'process',
+                success: false,
+                error: error.message
+              });
+            }
+          }
+        }
+      }
+
+      // Generate Customer Distribution chart if needed
+      if (charts.includes('customer') || charts.includes('both')) {
+        const customerResult = await pool.query(
+          `SELECT 
+            customer,
+            COUNT(*) as count
+          FROM dyeing_entries
+          WHERE TO_CHAR(entry_date, 'YYYY-MM') = $1
+            AND customer IS NOT NULL AND customer != ''
+          GROUP BY customer
+          ORDER BY count DESC`,
+          [monthStr]
+        );
+
+        const totalCount = customerResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+        const customerData = customerResult.rows.map(row => ({
+          name: row.customer,
+          value: parseInt(row.count),
+          percentage: totalCount > 0 ? Math.round((parseInt(row.count) / totalCount) * 100) : 0
+        }));
+
+        if (customerData.length > 0) {
+          const imagePath = await chartService.generatePieChart(
+            customerData,
+            `Customer Distribution - ${monthName}`,
+            ['#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#6366f1', '#14b8a6', '#ef4444', '#f59e0b', '#8b5cf6']
+          );
+          imagePaths.push(imagePath);
+
+          const customerCaption = `Customer Data for ${monthName}`;
+
+          // Send to all phone numbers
+          for (const phoneNumber of phoneNumbers) {
+            try {
+              console.log(`[Chart Report] Sending customer chart to: ${phoneNumber}`);
+              const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, customerCaption, false);
+              results.push({
+                phoneNumber,
+                chartType: 'customer',
+                success: sendResult.success,
+                messageId: sendResult.messageId,
+                error: sendResult.error
+              });
+            } catch (error) {
+              console.error(`[Chart Report] Error sending customer chart to ${phoneNumber}:`, error);
+              results.push({
+                phoneNumber,
+                chartType: 'customer',
+                success: false,
+                error: error.message
+              });
+            }
+          }
+        }
+      }
+
+      // Clean up image files
+      imagePaths.forEach(path => {
+        chartService.cleanupImage(path);
+      });
+
+      const successCount = results.filter(r => r.success).length;
+      const failureCount = results.filter(r => !r.success).length;
+
+      res.json({
+        success: successCount > 0,
+        message: `Sent ${successCount} of ${results.length} chart(s)`,
+        month: monthStr,
+        monthName,
+        totalNumbers: phoneNumbers.length,
+        successCount,
+        failureCount,
+        results
+      });
+    } catch (error) {
+      // Clean up image files on error
+      imagePaths.forEach(path => {
+        chartService.cleanupImage(path);
+      });
+      throw error;
+    }
+  } catch (error) {
+    console.error('Error sending chart report:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to send chart report',
       error: error.message
     });
   }

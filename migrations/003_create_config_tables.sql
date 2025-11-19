@@ -23,16 +23,5 @@ CREATE TRIGGER update_config_options_updated_at BEFORE UPDATE
     EXECUTE FUNCTION update_updated_at_column();
 
 -- Insert some default values
-INSERT INTO config_options (config_type, option_value, display_order) VALUES
-('machine', 'Machine A1', 1),
-('machine', 'Machine A2', 2),
-('machine', 'Machine B1', 3),
-('machine', 'Machine B2', 4),
-('machine', 'Machine C1', 5),
-('customer', 'ABC Textiles', 1),
-('customer', 'XYZ Industries', 2),
-('customer', 'DEF Company', 3),
-('customer', 'GHI Textiles', 4)
-ON CONFLICT (config_type, option_value) DO NOTHING;
 
 

@@ -96,10 +96,6 @@ app.listen(PORT, () => {
   console.log(`
 ╔════════════════════════════════════════╗
 ║   Dyeing Unit Backend API Server      ║
-╠════════════════════════════════════════╣
-║  🚀 Server running on port ${PORT}      ║
-║  🌐 http://localhost:${PORT}            ║
-║  📊 Environment: ${process.env.NODE_ENV || 'development'}        ║
 ╚════════════════════════════════════════╝
   `);
 });

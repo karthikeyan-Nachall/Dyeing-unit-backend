@@ -22,4 +22,8 @@ Thumbs.db
 *.swp
 *.swo
 
+# sh files
+start.sh
+stop.sh
+
 

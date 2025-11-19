@@ -1,15 +1,10 @@
 import axios from 'axios';
 import dotenv from 'dotenv';
-import { createCanvas } from 'canvas';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import FormData from 'form-data';
 
 dotenv.config();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 class WhatsAppService {
   constructor() {
@@ -27,6 +22,8 @@ class WhatsAppService {
   async sendMessage(to, message) {
     try {
       // Validate configuration
+      console.log("access token", this.accessToken);
+      console.log("phone number id", this.phoneNumberId);
       if (!this.accessToken) {
         console.error('[WhatsApp] Access token is missing');
         return {
@@ -204,97 +201,6 @@ class WhatsAppService {
   }
 
   /**
-   * Format detailed caption for image
-   * @param {Array} entries - Array of dyeing entries
-   * @param {string} date - Report date
-   * @returns {string} - Formatted caption text
-   */
-  formatImageCaption(entries, date) {
-    const reportDate = new Date(date).toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-
-    let caption = `📊 Daily Dyeing Report\n\n`;
-    caption += `📅 ${reportDate}\n\n`;
-    caption += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-    if (entries.length === 0) {
-      caption += `⚠️ No entries found for this date.\n`;
-      return caption;
-    }
-
-    // Calculate summary
-    const totalWeight = entries.reduce((sum, entry) => {
-      return sum + parseFloat(entry.weight || 0);
-    }, 0);
-
-    const dayShiftEntries = entries.filter(entry => {
-      if (!entry.loadingTime) return false;
-      const hour = parseInt(entry.loadingTime.split(':')[0]);
-      return hour >= 6 && hour < 18;
-    });
-
-    const nightShiftEntries = entries.filter(entry => {
-      if (!entry.loadingTime) return false;
-      const hour = parseInt(entry.loadingTime.split(':')[0]);
-      return hour < 6 || hour >= 18;
-    });
-
-    caption += `📈 Summary\n`;
-    caption += `•  Total Entries: ${entries.length}\n`;
-    caption += `•  Day Shift: ${dayShiftEntries.length}\n`;
-    caption += `•  Night Shift: ${nightShiftEntries.length}\n`;
-    caption += `•  Total Weight: ${totalWeight.toFixed(2)} kg\n\n`;
-
-    caption += `━━━━━━━━━━━━━━━━━━━━\n`;
-    caption += `📋 Entries\n\n`;
-
-    // Format each entry with details
-    entries.forEach((entry, index) => {
-      const isDayShift = dayShiftEntries.includes(entry);
-      const shift = isDayShift ? '☀️ Day' : '🌙 Night';
-      
-      // Machine - Color format
-      const machineColor = entry.machine && entry.color 
-        ? `${entry.machine} - ${entry.color}`
-        : entry.machine || entry.color || '-';
-      
-      caption += `${index + 1}.  ${machineColor}\n`;
-      
-      if (entry.customer) {
-        caption += `   Customer: ${entry.customer}\n`;
-      }
-      if (entry.dcNo) {
-        caption += `   D.C. No: ${entry.dcNo}\n`;
-      }
-      if (entry.weight) {
-        caption += `   Weight: ${entry.weight} kg\n`;
-      }
-      if (entry.loadingTime && entry.unloadingTime) {
-        caption += `   Time: ${entry.loadingTime} - ${entry.unloadingTime}\n`;
-      }
-      if (entry.totalHours) {
-        caption += `   Hours: ${entry.totalHours}h\n`;
-      }
-      if (entry.process) {
-        caption += `   Process: ${entry.process}\n`;
-      }
-      if (entry.remarks) {
-        caption += `   Remarks: ${entry.remarks}\n`;
-      }
-      caption += `   Shift: ${shift}\n\n`;
-    });
-
-    caption += `━━━━━━━━━━━━━━━━━━━━\n`;
-    caption += `Generated at ${new Date().toLocaleTimeString()}`;
-
-    return caption;
-  }
-
-  /**
    * Format daily report as WhatsApp message
    * @param {Array} entries - Array of dyeing entries
    * @param {string} date - Report date
@@ -314,10 +220,10 @@ class WhatsAppService {
     const day = String(dateObj.getDate()).padStart(2, '0');
     const formattedDate = `${year}-${month}-${day}`;
 
-    let message = `Pls find the daily report for date : ${formattedDate}\n\n`;
-    message += `📊 *Daily Dyeing Report*\n`;
-    message += `📅 ${reportDate}\n`;
-    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+    let message = `Pls find the daily report for date : ${formattedDate}\n\n\n`;
+    message += `📊 Daily Dyeing Report\n\n`;
+    message += `📅 ${reportDate}\n\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━\n\n\n`;
 
     if (entries.length === 0) {
       message += `⚠️ No entries found for this date.\n`;
@@ -326,7 +232,9 @@ class WhatsAppService {
 
     // Calculate summary
     const totalWeight = entries.reduce((sum, entry) => {
-      return sum + parseFloat(entry.weight || 0);
+      const weightStr = entry.weight || '0';
+      const weightNum = parseFloat(weightStr.toString().replace(/[^0-9.]/g, '')) || 0;
+      return sum + weightNum;
     }, 0);
 
     const dayShiftEntries = entries.filter(entry => {
@@ -341,302 +249,64 @@ class WhatsAppService {
       return hour < 6 || hour >= 18;
     });
 
-    message += `📈 *Summary*\n`;
-    message += `• Total Entries: ${entries.length}\n`;
-    message += `• Day Shift: ${dayShiftEntries.length}\n`;
-    message += `• Night Shift: ${nightShiftEntries.length}\n`;
-    message += `• Total Weight: ${totalWeight.toFixed(2)} kg\n\n`;
+    message += `📈 Summary\n`;
+    message += `•⁠  ⁠Total Entries: ${entries.length}\n`;
+    message += `•⁠  ⁠Day Shift: ${dayShiftEntries.length}\n`;
+    message += `•⁠  ⁠Night Shift: ${nightShiftEntries.length}\n`;
+    message += `•⁠  ⁠Total Weight: ${totalWeight.toFixed(2)} kg\n\n`;
 
     message += `━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `📋 *Entries Table*\n\n`;
+    message += `📋 Entries\n\n\n`;
 
-    // Format entries as a compact 7-column table (limit to first 20 to avoid message length issues)
-    const entriesToShow = entries.slice(0, 20);
-    
-    // Helper function to format cell content with proper width
-    const formatCell = (text, width, align = 'left') => {
-      if (!text) text = '-';
-      const str = String(text);
-      if (str.length > width) {
-        return str.substring(0, width - 3) + '...';
-      }
-      return align === 'right' ? str.padStart(width) : str.padEnd(width);
-    };
-
-    // Helper function to format time
-    const formatTime = (time) => {
-      if (!time) return '-';
-      return time.substring(0, 5); // HH:MM
-    };
-
-    // Define compact column widths for 7 columns (fits on one line)
-    const cols = {
-      num: 3,
-      machine: 10,
-      color: 10,
-      customer: 12,
-      dcNo: 8,
-      weight: 9,
-      time: 11
-    };
-
-    // Excel-like table with bold headers and clean borders
-    // Top border
-    message += '┌───┬──────────┬──────────┬────────────┬────────┬─────────┬───────────┐\n';
-    // Header row with bold text (Excel-like)
-    message += `│ ${formatCell('*#*', cols.num)} │ ${formatCell('*Machine*', cols.machine)} │ ${formatCell('*Color*', cols.color)} │ ${formatCell('*Customer*', cols.customer)} │ ${formatCell('*D.C.No*', cols.dcNo)} │ ${formatCell('*Weight*', cols.weight)} │ ${formatCell('*Time*', cols.time)} │\n`;
-    // Horizontal separator line after header (full width)
-    message += '├───┼──────────┼──────────┼────────────┼────────┼─────────┼───────────┤\n';
-
-    // Data rows - each row on single line
-    entriesToShow.forEach((entry, index) => {
-      const rowNum = formatCell(String(index + 1), cols.num, 'right');
-      const machine = formatCell(entry.machine || '-', cols.machine);
-      const color = formatCell(entry.color || '-', cols.color);
-      const customer = formatCell(entry.customer || '-', cols.customer);
-      const dcNo = formatCell(entry.dcNo || '-', cols.dcNo);
-      const weight = formatCell(entry.weight ? `${entry.weight}` : '-', cols.weight);
-      const time = formatCell(entry.loadingTime ? `${formatTime(entry.loadingTime)}-${formatTime(entry.unloadingTime)}` : '-', cols.time);
+    // Format each entry with details
+    entries.forEach((entry, index) => {
+      const isDayShift = dayShiftEntries.includes(entry);
+      const shift = isDayShift ? '☀️ Day' : '🌙 Night';
       
-      // Data row
-      message += `│ ${rowNum} │ ${machine} │ ${color} │ ${customer} │ ${dcNo} │ ${weight} │ ${time} │\n`;
+      // Machine - Color format
+      const machineColor = entry.machine && entry.color 
+        ? `${entry.machine} - ${entry.color}`
+        : entry.machine || entry.color || '-';
       
-      // Horizontal separator line between each data row (like Excel grid)
-      if (index < entriesToShow.length - 1) {
-        message += '├───┼──────────┼──────────┼────────────┼────────┼─────────┼───────────┤\n';
+      message += `${index + 1}.⁠  ⁠${machineColor}\n`;
+      
+      if (entry.customer) {
+        message += `   Customer: ${entry.customer}\n`;
       }
+      if (entry.dcNo) {
+        message += `   D.C. No: ${entry.dcNo}\n`;
+      }
+      if (entry.weight) {
+        // Remove 'kg' if already present, we'll add it
+        const weightValue = entry.weight.toString().replace(/\s*kg\s*/i, '').trim();
+        message += `   Weight: ${weightValue} kg\n`;
+      }
+      if (entry.loadingTime && entry.unloadingTime) {
+        message += `   Time: ${entry.loadingTime} - ${entry.unloadingTime}\n`;
+      }
+      if (entry.totalHours) {
+        message += `   Hours: ${entry.totalHours}h\n`;
+      }
+      if (entry.process) {
+        message += `   Process: ${entry.process}\n`;
+      }
+      if (entry.remarks) {
+        message += `   Remarks: ${entry.remarks}\n`;
+      }
+      message += `   Shift: ${shift}\n\n\n`;
     });
-
-    // Bottom border
-    message += '└───┴──────────┴──────────┴────────────┴────────┴─────────┴───────────┘\n\n';
-
-    // Additional details section (Process, Hours, Shift)
-    message += `*Additional Details:*\n`;
-    entriesToShow.forEach((entry, index) => {
-      const shift = dayShiftEntries.includes(entry) ? '☀️ Day' : '🌙 Night';
-      message += `${index + 1}. *${entry.machine}* | Process: ${entry.process || '-'} | Hours: ${entry.totalHours || '-'}h | ${shift}\n`;
-    });
-    message += `\n`;
-
-    // Show remarks if any (below table)
-    const entriesWithRemarks = entriesToShow.filter(entry => entry.remarks);
-    if (entriesWithRemarks.length > 0) {
-      message += `*Remarks:*\n`;
-      entriesWithRemarks.forEach((entry, index) => {
-        const entryIndex = entriesToShow.indexOf(entry) + 1;
-        message += `${entryIndex}. ${entry.remarks}\n`;
-      });
-      message += `\n`;
-    }
-
-    if (entries.length > 15) {
-      message += `*Note: Showing first 15 entries. Total entries: ${entries.length}*\n\n`;
-    }
 
     message += `━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `Generated at ${new Date().toLocaleTimeString()}`;
+    message += `Generated at ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
 
     return message;
-  }
-
-  /**
-   * Generate image from entries table
-   * @param {Array} entries - Array of dyeing entries
-   * @param {string} date - Report date
-   * @returns {string} - Path to generated image file
-   */
-  async generateTableImage(entries, date) {
-    try {
-      // Format date
-      const reportDate = new Date(date).toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-
-      const dateObj = new Date(date);
-      const year = dateObj.getFullYear();
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const formattedDate = `${year}-${month}-${day}`;
-
-      // Calculate dimensions - Excel-like table
-      const cellHeight = 35;
-      const headerHeight = 40;
-      const padding = 15;
-      const rowCount = Math.max(entries.length, 1) + 1; // +1 for header, at least 1 row for "No entries"
-      
-      // Column widths (optimized for all columns)
-      const colWidths = [110, 100, 100, 120, 100, 90, 100, 100, 95, 120, 140];
-      const totalWidth = colWidths.reduce((sum, w) => sum + w, 0) + padding * 2;
-      const totalHeight = headerHeight + (rowCount * cellHeight) + padding * 2 + 50; // +50 for title
-
-      // Create canvas
-      const canvas = createCanvas(totalWidth, totalHeight);
-      const ctx = canvas.getContext('2d');
-
-      // Background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, totalWidth, totalHeight);
-
-      // Title
-      ctx.fillStyle = '#1f2937';
-      ctx.font = 'bold 18px Arial';
-      ctx.textAlign = 'left';
-      ctx.fillText(`Daily Dyeing Report - ${formattedDate}`, padding, 25);
-
-      // Table header with grey background (Excel-like)
-      const headerY = padding + 40;
-      ctx.fillStyle = '#f3f4f6';
-      ctx.fillRect(padding, headerY, totalWidth - padding * 2, headerHeight);
-      
-      // Header text (bold)
-      ctx.fillStyle = '#374151';
-      ctx.font = 'bold 11px Arial';
-      ctx.textAlign = 'left';
-      
-      const headers = ['Date', 'Machine', 'Color', 'Customer', 'D.C. NO', 'Weight', 'Loading', 'Unloading', 'Total Hrs', 'Process', 'Remarks'];
-      let x = padding + 8;
-      headers.forEach((header, index) => {
-        ctx.fillText(header, x, headerY + 25);
-        x += colWidths[index];
-      });
-
-      // Draw header border (thicker)
-      ctx.strokeStyle = '#9ca3af';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(padding, headerY, totalWidth - padding * 2, headerHeight);
-
-      // Table rows
-      let currentY = headerY + headerHeight;
-      
-      if (entries.length === 0) {
-        // Show "No entries" message
-        const rowY = currentY;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(padding, rowY, totalWidth - padding * 2, cellHeight);
-        
-        ctx.fillStyle = '#6b7280';
-        ctx.font = '12px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText('No entries found for this date', totalWidth / 2, rowY + 22);
-        
-        ctx.strokeStyle = '#e5e7eb';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(padding, rowY, totalWidth - padding * 2, cellHeight);
-        currentY += cellHeight;
-      } else {
-        entries.forEach((entry, rowIndex) => {
-        const rowY = currentY;
-        
-        // Alternate row colors (Excel-like)
-        if (rowIndex % 2 === 0) {
-          ctx.fillStyle = '#ffffff';
-        } else {
-          ctx.fillStyle = '#f9fafb';
-        }
-        ctx.fillRect(padding, rowY, totalWidth - padding * 2, cellHeight);
-
-        // Row data
-        ctx.fillStyle = '#1f2937';
-        ctx.font = '10px Arial';
-        ctx.textAlign = 'left';
-        
-        let cellX = padding + 8;
-        const rowData = [
-          new Date(entry.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          entry.machine || '-',
-          entry.color || '-',
-          entry.customer || '-',
-          entry.dcNo || '-',
-          entry.weight || '-',
-          entry.loadingTime ? entry.loadingTime.substring(0, 5) : '-',
-          entry.unloadingTime ? entry.unloadingTime.substring(0, 5) : '-',
-          entry.totalHours ? `${entry.totalHours}h` : '-',
-          entry.process || '-',
-          entry.remarks || '-'
-        ];
-
-        rowData.forEach((cellValue, colIndex) => {
-          // Truncate long text
-          const maxWidth = colWidths[colIndex] - 15;
-          let displayText = String(cellValue);
-          const metrics = ctx.measureText(displayText);
-          if (metrics.width > maxWidth) {
-            while (ctx.measureText(displayText + '...').width > maxWidth && displayText.length > 0) {
-              displayText = displayText.slice(0, -1);
-            }
-            displayText += '...';
-          }
-          ctx.fillText(displayText, cellX, rowY + 22);
-          cellX += colWidths[colIndex];
-        });
-
-        // Row border (thin lines between rows)
-        ctx.strokeStyle = '#e5e7eb';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(padding, rowY, totalWidth - padding * 2, cellHeight);
-
-        // Vertical lines between columns
-        ctx.strokeStyle = '#e5e7eb';
-        ctx.lineWidth = 0.5;
-        let colX = padding;
-        colWidths.forEach((width, colIndex) => {
-          if (colIndex < colWidths.length - 1) {
-            colX += width;
-            ctx.beginPath();
-            ctx.moveTo(colX, rowY);
-            ctx.lineTo(colX, rowY + cellHeight);
-            ctx.stroke();
-          }
-        });
-
-        currentY += cellHeight;
-        });
-      }
-
-      // Draw vertical lines in header
-      ctx.strokeStyle = '#9ca3af';
-      ctx.lineWidth = 0.5;
-      let headerColX = padding;
-      colWidths.forEach((width, colIndex) => {
-        if (colIndex < colWidths.length - 1) {
-          headerColX += width;
-          ctx.beginPath();
-          ctx.moveTo(headerColX, headerY);
-          ctx.lineTo(headerColX, headerY + headerHeight);
-          ctx.stroke();
-        }
-      });
-
-      // Bottom border
-      ctx.strokeStyle = '#9ca3af';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(padding, headerY, totalWidth - padding * 2, currentY - headerY);
-
-      // Save image
-      const tempDir = path.join(__dirname, '../temp');
-      if (!fs.existsSync(tempDir)) {
-        fs.mkdirSync(tempDir, { recursive: true });
-      }
-      
-      const imagePath = path.join(tempDir, `report-${formattedDate}-${Date.now()}.png`);
-      const buffer = canvas.toBuffer('image/png');
-      fs.writeFileSync(imagePath, buffer);
-
-      return imagePath;
-    } catch (error) {
-      console.error('[WhatsApp] Error generating table image:', error);
-      throw error;
-    }
   }
 
   /**
    * Send WhatsApp image using Business API
    * @param {string} to - Recipient phone number
    * @param {string} imagePath - Path to image file
-   * @param {string} caption - Optional caption text (will be sent as separate message if too long)
+   * @param {string} caption - Optional caption text
    * @param {boolean} deleteAfterSend - Whether to delete the image file after sending (default: true)
    */
   async sendImage(to, imagePath, caption = '', deleteAfterSend = true) {
@@ -651,31 +321,12 @@ class WhatsAppService {
 
       const formattedNumber = to.replace(/[\s+]/g, '');
       
-      // Always send caption as a separate text message first to ensure delivery
-      // WhatsApp captions have a 1024 character limit and may not always display
-      let captionMessageId = null;
-      
-      // Debug: Log caption details
-      console.log(`[WhatsApp] Caption check - exists: ${!!caption}, type: ${typeof caption}, length: ${caption ? caption.length : 0}`);
-      if (caption) {
-        console.log(`[WhatsApp] Caption preview (first 200 chars): ${String(caption).substring(0, 200)}`);
-      }
-      
-      // Send caption if it exists and has content (after trimming)
-      const trimmedCaption = caption ? String(caption).trim() : '';
-      if (trimmedCaption) {
-        console.log(`[WhatsApp] Sending caption as text message first (${trimmedCaption.length} chars)`);
-        const textResult = await this.sendMessage(formattedNumber, trimmedCaption);
-        if (textResult.success) {
-          captionMessageId = textResult.messageId;
-          console.log(`[WhatsApp] Caption sent as text message. Message ID: ${captionMessageId}`);
-        } else {
-          console.warn(`[WhatsApp] Failed to send caption as text: ${textResult.error}`);
-        }
+      // Send caption as a separate text message first if provided
+      if (caption && caption.trim()) {
+        console.log(`[WhatsApp] Sending caption as text message first (${caption.length} chars)`);
+        await this.sendMessage(formattedNumber, caption);
         // Small delay to ensure message order
         await new Promise(resolve => setTimeout(resolve, 500));
-      } else {
-        console.log(`[WhatsApp] No caption to send (empty or whitespace only)`);
       }
       
       // Read image file
@@ -703,9 +354,8 @@ class WhatsAppService {
 
       const mediaId = uploadResponse.data.id;
       console.log(`[WhatsApp] Image uploaded. Media ID: ${mediaId}`);
-      console.log(`[WhatsApp] Sending image (caption was already sent as separate message)`);
 
-      // Send image without caption (caption was sent as text message above)
+      // Send image
       const payload = {
         messaging_product: 'whatsapp',
         recipient_type: 'individual',
@@ -750,6 +400,7 @@ class WhatsAppService {
       };
     }
   }
+
 }
 
 export default new WhatsAppService();
