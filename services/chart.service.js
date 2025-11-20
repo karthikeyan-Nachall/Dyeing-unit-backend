@@ -31,7 +31,7 @@ class ChartService {
 
       // Title
       ctx.fillStyle = '#1f2937';
-      ctx.font = 'bold 24px Arial';
+      ctx.font = 'bold 24px "DejaVu Sans"';
       ctx.textAlign = 'center';
       ctx.fillText(title, centerX, 40);
 
@@ -66,7 +66,7 @@ class ChartService {
         const labelY = centerY + Math.sin(labelAngle) * (radius * 0.7);
         
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 16px Arial';
+        ctx.font = 'bold 16px "DejaVu Sans"';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`${item.percentage}%`, labelX, labelY);
@@ -81,7 +81,7 @@ class ChartService {
       const legendBoxSize = 20;
       const legendSpacing = 5;
 
-      ctx.font = '12px Arial';
+      ctx.font = '12px "DejaVu Sans"';
       ctx.textAlign = 'left';
 
       data.forEach((item, index) => {
