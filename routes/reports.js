@@ -309,8 +309,8 @@ router.post('/daily/whatsapp/bulk', async (req, res) => {
 
 /**
  * POST /api/reports/charts/whatsapp
- * Send pie chart images via WhatsApp for a specific month/year
- * Body: { year, month, charts: ['process', 'customer', 'both'] }
+ * Send pie chart image(s) via WhatsApp for a specific month/year
+ * Body: { year, month, charts: ['process', 'customer', 'color', 'all'] }
  */
 router.post('/charts/whatsapp', async (req, res) => {
   try {
@@ -326,7 +326,7 @@ router.post('/charts/whatsapp', async (req, res) => {
     if (!charts || !Array.isArray(charts) || charts.length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'At least one chart type must be selected (process, customer, or both)'
+        message: 'At least one chart type must be selected'
       });
     }
 
@@ -364,14 +364,59 @@ router.post('/charts/whatsapp', async (req, res) => {
     console.log(`[Chart Report] Sending to ${phoneNumbers.length} phone number(s)`);
 
     const monthName = new Date(parseInt(year), monthNum - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    
+    // Check if "all" is selected - send consolidated chart
+    const sendConsolidated = charts.includes('all');
 
-    // Generate and send charts
+    // Color mapping function (same as frontend)
+    const getColorHex = (colorName) => {
+      if (!colorName) return '#8884d8';
+      
+      const colorMap = {
+        'red': '#ef4444', 'green': '#10b981', 'blue': '#3b82f6', 'yellow': '#fbbf24',
+        'orange': '#f97316', 'purple': '#a855f7', 'pink': '#ec4899', 'brown': '#92400e',
+        'black': '#1f2937', 'white': '#f3f4f6', 'gray': '#6b7280', 'grey': '#6b7280',
+        'navy': '#1e3a8a', 'maroon': '#991b1b', 'olive': '#65a30d', 'lime': '#84cc16',
+        'aqua': '#06b6d4', 'cyan': '#06b6d4', 'teal': '#14b8a6', 'indigo': '#6366f1',
+        'violet': '#8b5cf6', 'magenta': '#d946ef', 'coral': '#fb7185', 'salmon': '#fda4af',
+        'gold': '#fbbf24', 'silver': '#9ca3af', 'beige': '#f5f5dc', 'tan': '#d2b48c',
+        'khaki': '#c3b091', 'turquoise': '#14b8a6', 'lavender': '#c4b5fd', 'plum': '#a855f7',
+        'peach': '#fecaca', 'mint': '#6ee7b7', 'cream': '#fef3c7', 'ivory': '#fffbeb',
+        'charcoal': '#374151', 'burgundy': '#7f1d1d', 'emerald': '#10b981', 'sapphire': '#2563eb',
+        'ruby': '#dc2626', 'amber': '#f59e0b',
+      };
+      
+      const normalized = colorName.toLowerCase().trim();
+      
+      if (colorMap[normalized]) {
+        return colorMap[normalized];
+      }
+      
+      for (const [key, value] of Object.entries(colorMap)) {
+        if (normalized.includes(key)) {
+          return value;
+        }
+      }
+      
+      if (normalized.startsWith('#') && normalized.length === 7) {
+        return normalized;
+      }
+      
+      let hash = 0;
+      for (let i = 0; i < normalized.length; i++) {
+        hash = normalized.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const hue = Math.abs(hash % 360);
+      return `hsl(${hue}, 70%, 50%)`;
+    };
+
     const results = [];
     const imagePaths = [];
 
     try {
-      // Generate Process Distribution chart if needed
-      if (charts.includes('process') || charts.includes('both')) {
+      if (sendConsolidated) {
+        // Send consolidated chart with all three charts
+        // Fetch Process Distribution data
         const processResult = await pool.query(
           `SELECT 
             process,
@@ -384,50 +429,14 @@ router.post('/charts/whatsapp', async (req, res) => {
           [monthStr]
         );
 
-        const totalCount = processResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+        const processTotalCount = processResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
         const processData = processResult.rows.map(row => ({
           name: row.process,
           value: parseInt(row.count),
-          percentage: totalCount > 0 ? Math.round((parseInt(row.count) / totalCount) * 100) : 0
+          percentage: processTotalCount > 0 ? Math.round((parseInt(row.count) / processTotalCount) * 100) : 0
         }));
 
-        if (processData.length > 0) {
-          const imagePath = await chartService.generatePieChart(
-            processData,
-            `Process Distribution - ${monthName}`,
-            ['#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#6366f1', '#14b8a6', '#ef4444', '#f59e0b', '#8b5cf6']
-          );
-          imagePaths.push(imagePath);
-
-          const processCaption = `Process Distribution data for ${monthName}`;
-
-          // Send to all phone numbers
-          for (const phoneNumber of phoneNumbers) {
-            try {
-              console.log(`[Chart Report] Sending process chart to: ${phoneNumber}`);
-              const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, processCaption, false);
-              results.push({
-                phoneNumber,
-                chartType: 'process',
-                success: sendResult.success,
-                messageId: sendResult.messageId,
-                error: sendResult.error
-              });
-            } catch (error) {
-              console.error(`[Chart Report] Error sending process chart to ${phoneNumber}:`, error);
-              results.push({
-                phoneNumber,
-                chartType: 'process',
-                success: false,
-                error: error.message
-              });
-            }
-          }
-        }
-      }
-
-      // Generate Customer Distribution chart if needed
-      if (charts.includes('customer') || charts.includes('both')) {
+        // Fetch Customer Distribution data
         const customerResult = await pool.query(
           `SELECT 
             customer,
@@ -440,43 +449,226 @@ router.post('/charts/whatsapp', async (req, res) => {
           [monthStr]
         );
 
-        const totalCount = customerResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+        const customerTotalCount = customerResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
         const customerData = customerResult.rows.map(row => ({
           name: row.customer,
           value: parseInt(row.count),
-          percentage: totalCount > 0 ? Math.round((parseInt(row.count) / totalCount) * 100) : 0
+          percentage: customerTotalCount > 0 ? Math.round((parseInt(row.count) / customerTotalCount) * 100) : 0
         }));
 
-        if (customerData.length > 0) {
-          const imagePath = await chartService.generatePieChart(
-            customerData,
-            `Customer Distribution - ${monthName}`,
-            ['#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#6366f1', '#14b8a6', '#ef4444', '#f59e0b', '#8b5cf6']
+        // Fetch Color Distribution data
+        const colorResult = await pool.query(
+          `SELECT 
+            color,
+            COUNT(*) as count
+          FROM dyeing_entries
+          WHERE TO_CHAR(entry_date, 'YYYY-MM') = $1
+            AND color IS NOT NULL AND TRIM(color) != ''
+          GROUP BY color
+          ORDER BY count DESC`,
+          [monthStr]
+        );
+
+        const colorTotalCount = colorResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+        const colorData = colorResult.rows.map(row => ({
+          name: row.color,
+          value: parseInt(row.count),
+          percentage: colorTotalCount > 0 ? Math.round((parseInt(row.count) / colorTotalCount) * 100) : 0
+        }));
+
+        // Generate combined chart image
+        const imagePath = await chartService.generateCombinedCharts(processData, customerData, colorData, monthName, getColorHex);
+        imagePaths.push(imagePath);
+
+        const caption = `Distribution Charts for ${monthName}`;
+
+        // Send to all phone numbers
+        for (const phoneNumber of phoneNumbers) {
+          try {
+            console.log(`[Chart Report] Sending combined charts to: ${phoneNumber}`);
+            const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, caption, false);
+            results.push({
+              phoneNumber,
+              chartType: 'all',
+              success: sendResult.success,
+              messageId: sendResult.messageId,
+              error: sendResult.error
+            });
+          } catch (error) {
+            console.error(`[Chart Report] Error sending combined charts to ${phoneNumber}:`, error);
+            results.push({
+              phoneNumber,
+              chartType: 'all',
+              success: false,
+              error: error.message
+            });
+          }
+        }
+      } else {
+        // Send individual charts based on selection
+        // Process Chart
+        if (charts.includes('process')) {
+          const processResult = await pool.query(
+            `SELECT 
+              process,
+              COUNT(*) as count
+            FROM dyeing_entries
+            WHERE TO_CHAR(entry_date, 'YYYY-MM') = $1
+              AND process IS NOT NULL AND process != ''
+            GROUP BY process
+            ORDER BY count DESC`,
+            [monthStr]
           );
-          imagePaths.push(imagePath);
 
-          const customerCaption = `Customer Data for ${monthName}`;
+          const processTotalCount = processResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+          const processData = processResult.rows.map(row => ({
+            name: row.process,
+            value: parseInt(row.count),
+            percentage: processTotalCount > 0 ? Math.round((parseInt(row.count) / processTotalCount) * 100) : 0
+          }));
 
-          // Send to all phone numbers
-          for (const phoneNumber of phoneNumbers) {
-            try {
-              console.log(`[Chart Report] Sending customer chart to: ${phoneNumber}`);
-              const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, customerCaption, false);
-              results.push({
-                phoneNumber,
-                chartType: 'customer',
-                success: sendResult.success,
-                messageId: sendResult.messageId,
-                error: sendResult.error
-              });
-            } catch (error) {
-              console.error(`[Chart Report] Error sending customer chart to ${phoneNumber}:`, error);
-              results.push({
-                phoneNumber,
-                chartType: 'customer',
-                success: false,
-                error: error.message
-              });
+          if (processData.length > 0) {
+            const imagePath = await chartService.generatePieChart(
+              processData,
+              `Process Distribution - ${monthName}`,
+              ['#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#6366f1', '#14b8a6', '#ef4444', '#f59e0b', '#8b5cf6']
+            );
+            imagePaths.push(imagePath);
+
+            const caption = `Process Distribution data for ${monthName}`;
+
+            for (const phoneNumber of phoneNumbers) {
+              try {
+                console.log(`[Chart Report] Sending process chart to: ${phoneNumber}`);
+                const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, caption, false);
+                results.push({
+                  phoneNumber,
+                  chartType: 'process',
+                  success: sendResult.success,
+                  messageId: sendResult.messageId,
+                  error: sendResult.error
+                });
+              } catch (error) {
+                console.error(`[Chart Report] Error sending process chart to ${phoneNumber}:`, error);
+                results.push({
+                  phoneNumber,
+                  chartType: 'process',
+                  success: false,
+                  error: error.message
+                });
+              }
+            }
+          }
+        }
+
+        // Customer Chart
+        if (charts.includes('customer')) {
+          const customerResult = await pool.query(
+            `SELECT 
+              customer,
+              COUNT(*) as count
+            FROM dyeing_entries
+            WHERE TO_CHAR(entry_date, 'YYYY-MM') = $1
+              AND customer IS NOT NULL AND customer != ''
+            GROUP BY customer
+            ORDER BY count DESC`,
+            [monthStr]
+          );
+
+          const customerTotalCount = customerResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+          const customerData = customerResult.rows.map(row => ({
+            name: row.customer,
+            value: parseInt(row.count),
+            percentage: customerTotalCount > 0 ? Math.round((parseInt(row.count) / customerTotalCount) * 100) : 0
+          }));
+
+          if (customerData.length > 0) {
+            const imagePath = await chartService.generatePieChart(
+              customerData,
+              `Customer Distribution - ${monthName}`,
+              ['#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#6366f1', '#14b8a6', '#ef4444', '#f59e0b', '#8b5cf6']
+            );
+            imagePaths.push(imagePath);
+
+            const caption = `Customer Data for ${monthName}`;
+
+            for (const phoneNumber of phoneNumbers) {
+              try {
+                console.log(`[Chart Report] Sending customer chart to: ${phoneNumber}`);
+                const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, caption, false);
+                results.push({
+                  phoneNumber,
+                  chartType: 'customer',
+                  success: sendResult.success,
+                  messageId: sendResult.messageId,
+                  error: sendResult.error
+                });
+              } catch (error) {
+                console.error(`[Chart Report] Error sending customer chart to ${phoneNumber}:`, error);
+                results.push({
+                  phoneNumber,
+                  chartType: 'customer',
+                  success: false,
+                  error: error.message
+                });
+              }
+            }
+          }
+        }
+
+        // Color Chart
+        if (charts.includes('color')) {
+          const colorResult = await pool.query(
+            `SELECT 
+              color,
+              COUNT(*) as count
+            FROM dyeing_entries
+            WHERE TO_CHAR(entry_date, 'YYYY-MM') = $1
+              AND color IS NOT NULL AND TRIM(color) != ''
+            GROUP BY color
+            ORDER BY count DESC`,
+            [monthStr]
+          );
+
+          const colorTotalCount = colorResult.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+          const colorData = colorResult.rows.map(row => ({
+            name: row.color,
+            value: parseInt(row.count),
+            percentage: colorTotalCount > 0 ? Math.round((parseInt(row.count) / colorTotalCount) * 100) : 0
+          }));
+
+          if (colorData.length > 0) {
+            // Use actual colors for color chart
+            const colorColors = colorData.map(item => getColorHex(item.name));
+            const imagePath = await chartService.generatePieChart(
+              colorData,
+              `Color Distribution - ${monthName}`,
+              colorColors
+            );
+            imagePaths.push(imagePath);
+
+            const caption = `Color Distribution data for ${monthName}`;
+
+            for (const phoneNumber of phoneNumbers) {
+              try {
+                console.log(`[Chart Report] Sending color chart to: ${phoneNumber}`);
+                const sendResult = await whatsappService.sendImage(phoneNumber, imagePath, caption, false);
+                results.push({
+                  phoneNumber,
+                  chartType: 'color',
+                  success: sendResult.success,
+                  messageId: sendResult.messageId,
+                  error: sendResult.error
+                });
+              } catch (error) {
+                console.error(`[Chart Report] Error sending color chart to ${phoneNumber}:`, error);
+                results.push({
+                  phoneNumber,
+                  chartType: 'color',
+                  success: false,
+                  error: error.message
+                });
+              }
             }
           }
         }

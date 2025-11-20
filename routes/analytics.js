@@ -459,6 +459,65 @@ router.get('/machine-utilization', async (req, res) => {
 });
 
 /**
+ * GET /api/analytics/color-distribution
+ * Get color distribution statistics by month
+ * Query params: months (comma-separated YYYY-MM format, e.g., "2024-01,2024-02")
+ */
+router.get('/color-distribution', async (req, res) => {
+  try {
+    const { months } = req.query;
+    
+    let query = `
+      SELECT 
+        color,
+        COUNT(*) as count
+      FROM dyeing_entries
+      WHERE color IS NOT NULL AND TRIM(color) != ''
+    `;
+    
+    const queryParams = [];
+    
+    // Add month filter if provided
+    if (months) {
+      const monthArray = Array.isArray(months) ? months : months.split(',');
+      const monthConditions = monthArray.map((month, index) => {
+        queryParams.push(month.trim());
+        return `TO_CHAR(entry_date, 'YYYY-MM') = $${queryParams.length}`;
+      });
+      query += ` AND (${monthConditions.join(' OR ')})`;
+    }
+    
+    query += ` GROUP BY color ORDER BY count DESC`;
+
+    const result = await pool.query(query, queryParams);
+
+    console.log(`[Color Distribution] Query params:`, queryParams);
+    console.log(`[Color Distribution] Result rows:`, result.rows.length);
+
+    const totalCount = result.rows.reduce((sum, row) => sum + parseInt(row.count), 0);
+
+    const distribution = result.rows.map(row => ({
+      color: row.color,
+      count: parseInt(row.count),
+      percentage: totalCount > 0 ? Math.round((parseInt(row.count) / totalCount) * 100) : 0
+    }));
+
+    res.json({
+      success: true,
+      data: distribution,
+      totalEntries: totalCount
+    });
+  } catch (error) {
+    console.error('Error fetching color distribution:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch color distribution',
+      error: error.message
+    });
+  }
+});
+
+/**
  * GET /api/analytics/shift-distribution?date=YYYY-MM-DD
  * Get shift distribution (day vs night) for a specific date
  */
