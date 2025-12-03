@@ -470,7 +470,8 @@ router.get('/color-distribution', async (req, res) => {
     let query = `
       SELECT 
         color,
-        COUNT(*) as count
+        COUNT(*) as count,
+        COALESCE(SUM(weight), 0) as total_weight
       FROM dyeing_entries
       WHERE color IS NOT NULL AND TRIM(color) != ''
     `;
@@ -487,7 +488,7 @@ router.get('/color-distribution', async (req, res) => {
       query += ` AND (${monthConditions.join(' OR ')})`;
     }
     
-    query += ` GROUP BY color ORDER BY count DESC`;
+    query += ` GROUP BY color ORDER BY total_weight DESC`;
 
     const result = await pool.query(query, queryParams);
 
@@ -499,6 +500,7 @@ router.get('/color-distribution', async (req, res) => {
     const distribution = result.rows.map(row => ({
       color: row.color,
       count: parseInt(row.count),
+      totalWeight: parseFloat(row.total_weight || 0),
       percentage: totalCount > 0 ? Math.round((parseInt(row.count) / totalCount) * 100) : 0
     }));
 

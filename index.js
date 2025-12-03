@@ -6,6 +6,8 @@ import entriesRouter from './routes/entries.js';
 import analyticsRouter from './routes/analytics.js';
 import configRouter from './routes/config.js';
 import reportsRouter from './routes/reports.js';
+import authRouter from './routes/auth.js';
+import usersRouter from './routes/users.js';
 import pool from './config/database.js';
 
 dotenv.config();
@@ -56,6 +58,8 @@ app.use('/api/analytics', analyticsRouter);
 app.use('/api/config', configRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/whatsapp', reportsRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/users', usersRouter);
 
 // Root endpoint
 app.get('/', (req, res) => {
@@ -68,7 +72,9 @@ app.get('/', (req, res) => {
       analytics: '/api/analytics',
       config: '/api/config',
       reports: '/api/reports',
-      whatsapp: '/api/whatsapp'
+      whatsapp: '/api/whatsapp',
+      auth: '/api/auth',
+      users: '/api/users'
     }
   });
 });
