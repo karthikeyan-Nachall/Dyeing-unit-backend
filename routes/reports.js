@@ -340,7 +340,7 @@ router.post('/daily/whatsapp/bulk', async (req, res) => {
           { type: 'text', parameter_name: 'date', text: formattedDate }, // Date parameter
           { type: 'text', parameter_name: 'total', text: `${totalWeight.toFixed(1)} kg` }, // Total weight
           { type: 'text', parameter_name: 'day', text: `${dayShiftWeight.toFixed(1)} kg` }, // Day shift weight
-          { type: 'text', parameter_name: 'night', text: `${nightShiftWeight.toFixed(1)} kg\n\nhttps://www.du.lenv.win` } // Night shift weight + URL
+          { type: 'text', parameter_name: 'night', text: `${nightShiftWeight.toFixed(1)} kg` } // Night shift weight + URL
         ]
         
       };
