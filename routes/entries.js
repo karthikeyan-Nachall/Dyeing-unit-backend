@@ -24,6 +24,7 @@ router.get('/', async (req, res) => {
         total_hours as "totalHours",
         process,
         remarks,
+        COALESCE(editable, false) as editable,
         created_at as "createdAt",
         updated_at as "updatedAt"
       FROM dyeing_entries
@@ -41,6 +42,91 @@ router.get('/', async (req, res) => {
       success: false,
       message: 'Failed to fetch entries',
       error: error.message
+    });
+  }
+});
+
+/**
+ * PATCH /api/entries/:id/toggle-edit
+ * Toggle edit permission for an entry (admin only)
+ * NOTE: This route must come before /:id to avoid route conflicts
+ */
+router.patch('/:id/toggle-edit', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { editable } = req.body;
+
+    if (typeof editable !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'editable must be a boolean value'
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE dyeing_entries 
+       SET editable = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING 
+         id,
+         entry_date::text as date,
+         machine,
+         color,
+         customer,
+         dc_no as "dcNo",
+         lab_number as "labNumber",
+         weight,
+         loading_time as "loadingTime",
+         unloading_time as "unloadingTime",
+         total_hours as "totalHours",
+         process,
+         remarks,
+         COALESCE(editable, false) as editable,
+         created_at as "createdAt",
+         updated_at as "updatedAt"`,
+      [editable, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Entry not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Edit permission updated successfully',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Error toggling edit permission:', error);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      detail: error.detail,
+      hint: error.hint
+    });
+    
+    // Check if the error is due to missing column
+    if (error.message && (
+      error.message.includes('column "editable" does not exist') ||
+      error.message.includes('column editable does not exist') ||
+      error.code === '42703'
+    )) {
+      return res.status(500).json({
+        success: false,
+        message: 'Database migration required. Please run migration 006_add_editable_column.sql to add the editable column.',
+        error: error.message,
+        hint: 'Run: node migrations/migrate.js or node scripts/run_single_migration.js 006_add_editable_column.sql'
+      });
+    }
+    
+    res.status(500).json({
+      success: false,
+      message: 'Failed to toggle edit permission',
+      error: error.message,
+      code: error.code
     });
   }
 });
@@ -67,6 +153,7 @@ router.get('/:id', async (req, res) => {
         total_hours as "totalHours",
         process,
         remarks,
+        COALESCE(editable, false) as editable,
         created_at as "createdAt",
         updated_at as "updatedAt"
       FROM dyeing_entries
@@ -131,8 +218,8 @@ router.post('/', async (req, res) => {
     const result = await pool.query(
       `INSERT INTO dyeing_entries (
         entry_date, machine, color, customer, dc_no, lab_number, weight,
-        loading_time, unloading_time, total_hours, process, remarks
-      ) VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        loading_time, unloading_time, total_hours, process, remarks, editable
+      ) VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING 
         id,
         entry_date::text as date,
@@ -147,10 +234,11 @@ router.post('/', async (req, res) => {
         total_hours as "totalHours",
         process,
         remarks,
+        COALESCE(editable, false) as editable,
         created_at as "createdAt",
         updated_at as "updatedAt"`,
       [dateOnly, machine, color, customer, dcNo, labNumber || null, weight, loadingTime, 
-       unloadingTime, totalHours, process, remarks || null]
+       unloadingTime, totalHours, process, remarks || null, false]
     );
 
     res.status(201).json({
@@ -206,7 +294,9 @@ router.put('/:id', async (req, res) => {
         unloading_time = $9,
         total_hours = $10,
         process = $11,
-        remarks = $12
+        remarks = $12,
+        editable = false,
+        updated_at = CURRENT_TIMESTAMP
       WHERE id = $13
       RETURNING 
         id,
@@ -222,6 +312,7 @@ router.put('/:id', async (req, res) => {
         total_hours as "totalHours",
         process,
         remarks,
+        editable,
         created_at as "createdAt",
         updated_at as "updatedAt"`,
       [dateOnly, machine, color, customer, dcNo, labNumber || null, weight, loadingTime,
