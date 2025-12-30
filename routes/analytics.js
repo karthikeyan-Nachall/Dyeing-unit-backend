@@ -392,57 +392,122 @@ router.get('/customer-distribution', async (req, res) => {
 });
 
 /**
+ * Helper function to count weekdays (Mon-Fri) in a month
+ */
+const countWeekdaysInMonth = (year, month) => {
+  let count = 0;
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+  
+  const current = new Date(firstDay);
+  while (current <= lastDay) {
+    const dayOfWeek = current.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    // Count only Monday (1) through Friday (5)
+    if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+      count++;
+    }
+    current.setDate(current.getDate() + 1);
+  }
+  return count;
+};
+
+/**
  * GET /api/analytics/machine-utilization
- * Get machine utilization statistics
+ * Get machine utilization statistics with total weight, busy time, idle time, and utilization percentage
+ * Query params: months (comma-separated YYYY-MM format, e.g., "2024-01")
  */
 router.get('/machine-utilization', async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT 
+    const { months } = req.query;
+    
+    let query = `
+      SELECT 
         machine,
-        COUNT(*) as entry_count,
-        SUM(CASE 
-          WHEN total_hours ~ '^[0-9]+(\\.[0-9]+)?' 
-          THEN CAST(total_hours AS NUMERIC)
-          ELSE 0 
-        END) as total_hours,
-        MAX(entry_date) as last_used_date,
-        MIN(entry_date) as first_used_date
+        entry_date,
+        total_hours,
+        weight
       FROM dyeing_entries
       WHERE machine IS NOT NULL AND machine != ''
-      GROUP BY machine
-      ORDER BY entry_count DESC`
-    );
+        AND total_hours IS NOT NULL
+    `;
+    
+    const queryParams = [];
+    
+    // Add month filter if provided
+    if (months) {
+      const monthArray = Array.isArray(months) ? months : months.split(',');
+      const monthConditions = monthArray.map((month) => {
+        queryParams.push(month.trim());
+        return `TO_CHAR(entry_date, 'YYYY-MM') = $${queryParams.length}`;
+      });
+      query += ` AND (${monthConditions.join(' OR ')})`;
+    }
+    
+    query += ` ORDER BY machine, entry_date`;
+    
+    const result = await pool.query(query, queryParams);
 
-    const machineStats = result.rows.map(row => {
-      const entryCount = parseInt(row.entry_count);
-      const totalHours = parseFloat(row.total_hours || 0);
-      const lastUsed = new Date(row.last_used_date);
-      const today = new Date();
-      const daysSinceLastUse = Math.floor((today - lastUsed) / (1000 * 60 * 60 * 24));
-      
-      // Determine status based on last usage
-      let status = 'Idle';
-      if (daysSinceLastUse === 0) {
-        status = 'Active';
-      } else if (daysSinceLastUse > 7) {
-        status = 'Maintenance';
+    // Determine the month for calculation
+    let targetYear, targetMonth;
+    if (months && months.length > 0) {
+      const firstMonth = Array.isArray(months) ? months[0] : months.split(',')[0];
+      [targetYear, targetMonth] = firstMonth.trim().split('-').map(Number);
+    } else {
+      // If no month filter, use current month
+      const now = new Date();
+      targetYear = now.getFullYear();
+      targetMonth = now.getMonth() + 1;
+    }
+    
+    // Calculate available time: all weekdays in the month × 24 hours
+    const numberOfWeekdays = countWeekdaysInMonth(targetYear, targetMonth);
+    const availableTime = numberOfWeekdays * 24;
+
+    // Group entries by machine
+    const machineData = {};
+    
+    result.rows.forEach(row => {
+      const machine = row.machine;
+      if (!machineData[machine]) {
+        machineData[machine] = {
+          totalWeight: 0,
+          busyTime: 0
+        };
       }
       
-      // Calculate utilization percentage (based on entry frequency)
-      // Assume max utilization is having entries every day
-      const utilization = status === 'Active' ? Math.min(entryCount * 10, 100) : 0;
+      const weight = parseWeight(row.weight);
+      const totalHours = parseFloat(row.total_hours) || 0;
+      
+      machineData[machine].totalWeight += weight;
+      machineData[machine].busyTime += totalHours;
+    });
+
+    // Calculate metrics for each machine
+    const machineStats = Object.keys(machineData).map(machine => {
+      const data = machineData[machine];
+      
+      // Busy Time = Sum of all total_hours for that month
+      const busyTime = data.busyTime;
+      
+      // Idle Time = Available Time - Busy Time
+      const idleTime = availableTime - busyTime;
+      
+      // Utilization % = (Busy Time / Available Time) × 100
+      const utilizationPercentage = availableTime > 0 
+        ? (busyTime / availableTime) * 100 
+        : 0;
 
       return {
-        machine: row.machine,
-        entryCount,
-        totalHours,
-        status,
-        utilization,
-        lastUsedDate: row.last_used_date,
-        firstUsedDate: row.first_used_date
+        machine,
+        totalWeight: Math.round((data.totalWeight || 0) * 100) / 100,
+        totalRunningTime: Math.round((busyTime || 0) * 100) / 100,
+        totalIdleTime: Math.round((idleTime || 0) * 100) / 100,
+        utilizationPercentage: Math.round((utilizationPercentage || 0) * 100) / 100
       };
     });
+
+    // Sort by total weight descending
+    machineStats.sort((a, b) => b.totalWeight - a.totalWeight);
 
     res.json({
       success: true,
