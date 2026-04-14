@@ -16,6 +16,8 @@ import {
   UserServiceBindings,
   TokenServiceBindings,
 } from '@loopback/authentication-jwt';
+
+import {HealthService} from './services/health.service';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -42,6 +44,9 @@ export class RateCalculatorApiApplication extends BootMixin(
 
     // Bind the RateCalculatorService
     this.service(RateCalculatorService);
+
+    // Bind the HealthService
+    this.service(HealthService);
 
     // ------ Authenticaton Setup ------
     this.component(AuthenticationComponent);

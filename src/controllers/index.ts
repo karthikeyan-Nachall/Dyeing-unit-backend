@@ -15,3 +15,4 @@ export * from './config-options.controller';
 export * from './dyeing-entries.controller';
 export * from './reports.controller';
 export * from './user-management.controller';
+export * from './health.controller';

@@ -7,8 +7,17 @@ export async function main(options: ApplicationConfig = {}) {
   await app.boot();
   await app.start();
 
+
+  
+  
+  
+
   const url = app.restServer.url;
   console.log(`Server is running at ${url}`);
+  const healthUrl =` ${url}/health`;
+  const healthResponse = await fetch(healthUrl);
+  const healthData = await healthResponse.json() as { status: string };
+  console.log(`Health check: ${healthData.status === 'ok' ? 'OK' : 'ERROR'}`);
   console.log(`Try ${url}/ping`);
 
   return app;
