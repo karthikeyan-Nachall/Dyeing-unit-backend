@@ -1,33 +1,70 @@
 {
-  "name": "dyeing_unit_backend",
-  "version": "1.0.0",
-  "description": "Backend API for Dyeing Unit Management System",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js",
-    "migrate": "node migrations/migrate.js"
-  },
+  "name": "rate-calculator-api",
+  "version": "0.0.1",
+  "description": "Textile Dyeing Rate Calculator API",
   "keywords": [
-    "dyeing",
-    "api",
-    "postgresql"
+    "loopback-application",
+    "loopback"
   ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": "20 || 22 || 24"
+  },
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "clean": "rimraf dist .eslintcache tsconfig.tsbuildinfo",
+    "pretest": "npm run rebuild",
+    "openapi-spec": "node ./dist/openapi-spec",
+    "prestart": "npm run rebuild",
+    "start": "node -r source-map-support/register .",
+    "prepare": "npm run build",
+    "rebuild": "npm run clean && npm run build"
+  },
+  "repository": {
+    "type": "git"
+  },
   "author": "",
-  "license": "MIT",
+  "license": "",
+  "files": [
+    "README.md",
+    "dist",
+    "src",
+    "!*/__tests__"
+  ],
   "dependencies": {
-    "axios": "^1.13.2",
+    "@loopback/authentication": "^12.0.12",
+    "@loopback/authentication-jwt": "^0.16.12",
+    "@loopback/boot": "^8.0.11",
+    "@loopback/context": "^8.0.10",
+    "@loopback/core": "^7.0.10",
+    "@loopback/openapi-v3": "^11.0.11",
+    "@loopback/repository": "^8.0.10",
+    "@loopback/rest": "^15.0.11",
+    "@loopback/rest-explorer": "^8.0.11",
+    "@loopback/security": "^0.12.11",
+    "@loopback/service-proxy": "^8.0.10",
+    "axios": "^1.15.0",
     "bcrypt": "^6.0.0",
-    "body-parser": "^2.2.0",
-    "canvas": "^3.2.0",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.3",
-    "express": "^5.1.0",
+    "body-parser": "^2.2.2",
+    "canvas": "^3.2.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.1",
+    "express": "^5.2.1",
     "form-data": "^4.0.5",
-    "pg": "^8.16.3"
+    "jsonwebtoken": "^9.0.3",
+    "loopback-connector-postgresql": "^8.0.7",
+    "pg": "^8.20.0",
+    "tslib": "^2.0.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.11"
+    "@loopback/testlab": "^8.0.10",
+    "@types/bcrypt": "^6.0.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^16.18.126",
+    "rimraf": "^5.0.10",
+    "source-map-support": "^0.5.21",
+    "typescript": "~5.2.2"
   }
 }
