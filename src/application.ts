@@ -1,0 +1,67 @@
+import {BootMixin} from '@loopback/boot';
+import {ApplicationConfig} from '@loopback/core';
+import {
+  RestExplorerBindings,
+  RestExplorerComponent,
+} from '@loopback/rest-explorer';
+import {RepositoryMixin} from '@loopback/repository';
+import {RestApplication} from '@loopback/rest';
+import {ServiceMixin} from '@loopback/service-proxy';
+import path from 'path';
+import {MySequence} from './sequence';
+import {RateCalculatorService, CustomUserService} from './services';
+import {AuthenticationComponent} from '@loopback/authentication';
+import {
+  JWTAuthenticationComponent,
+  UserServiceBindings,
+  TokenServiceBindings,
+} from '@loopback/authentication-jwt';
+import dotenv from 'dotenv';
+dotenv.config();
+
+
+export {ApplicationConfig};
+
+export class RateCalculatorApiApplication extends BootMixin(
+  ServiceMixin(RepositoryMixin(RestApplication)),
+) {
+  constructor(options: ApplicationConfig = {}) {
+    super(options);
+
+    // Set up the custom sequence
+    this.sequence(MySequence);
+
+    // Set up default home page
+    this.static('/', path.join(__dirname, '../public'));
+
+    // Customize @loopback/rest-explorer configuration here
+    this.configure(RestExplorerBindings.COMPONENT).to({
+      path: '/explorer',
+    });
+    this.component(RestExplorerComponent);
+
+    // Bind the RateCalculatorService
+    this.service(RateCalculatorService);
+
+    // ------ Authenticaton Setup ------
+    this.component(AuthenticationComponent);
+    // Mount jwt component
+    this.component(JWTAuthenticationComponent);
+    // Bind token secret
+    this.bind(TokenServiceBindings.TOKEN_SECRET).to('super_secret_jwt_key_for_rate_calculator');
+    this.bind(TokenServiceBindings.TOKEN_EXPIRES_IN).to('216000');
+    // Bind custom user service
+    this.bind(UserServiceBindings.USER_SERVICE).toClass(CustomUserService as any);
+    // ---------------------------------
+
+    this.projectRoot = __dirname;
+    // Customize @loopback/boot Booter Conventions here
+    this.bootOptions = {
+      controllers: {
+        dirs: ['controllers'],
+        extensions: ['.controller.js'],
+        nested: true,
+      },
+    };
+  }
+}

@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const API_URL = process.env.API_URL || 'http://localhost:3001';
+const API_URL = process.env.API_URL || 'http://localhost:3000';
 const PHONE_NUMBER = process.env.REPORT_PHONE_NUMBER; // Format: 1234567890 (no +)
 
 async function sendDailyReport() {

@@ -5,6 +5,15 @@ package-lock.json
 # Environment variables
 .env*
 
+node_modules
+dist
+dist-ssr
+*.local
+
+
+
+stracth
+
 # Logs
 logs
 *.log
