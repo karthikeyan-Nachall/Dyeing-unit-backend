@@ -1,4 +1,6 @@
+import { get } from 'http';
 import {ApplicationConfig, RateCalculatorApiApplication} from './application';
+import fetch from 'node-fetch';
 
 export * from './application';
 

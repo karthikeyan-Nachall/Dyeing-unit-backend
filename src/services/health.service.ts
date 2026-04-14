@@ -1,10 +1,10 @@
 import {injectable, inject, BindingScope} from '@loopback/core';
-import {DbDataSource} from '../datasources/db.datasources';
+import {SfDataSource} from '../datasources/sf.datasource';
 
 @injectable({scope: BindingScope.TRANSIENT})
 export class HealthService {
   constructor(
-    @inject('datasources.db') private dataSource: DbDataSource,
+    @inject('datasources.sf') private dataSource: SfDataSource,
   ) {}
 
   async check() {

@@ -1,6 +1,6 @@
 import {get} from '@loopback/rest';
 import {inject} from '@loopback/core';
-import {HealthService} from '../services/healthService';
+import {HealthService} from '../services/health.service';
 
 export class HealthController {
   constructor(
