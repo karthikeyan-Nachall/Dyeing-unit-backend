@@ -13,6 +13,9 @@ COPY package*.json ./
 COPY tsconfig.json ./
 RUN npm ci --ignore-scripts
 COPY src ./src
+COPY config ./config
+COPY migrations ./migrations
+COPY database ./database
 RUN npm run build
 
 FROM node:20-bullseye-slim AS runtime
