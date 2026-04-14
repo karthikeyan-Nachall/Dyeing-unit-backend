@@ -1,7 +1,5 @@
-import pg from 'pg';
-import dotenv from 'dotenv';
-
-dotenv.config();
+const pg = require('pg');
+require('dotenv').config();
 
 const { Pool } = pg;
 
@@ -16,16 +14,13 @@ const pool = new Pool({
   connectionTimeoutMillis: 2000,
 });
 
-// Test database connection
 pool.on('connect', () => {
   console.log('✅ Connected to PostgreSQL database');
 });
 
-pool.on('error', (err) => {
+pool.on('error', err => {
   console.error('❌ Unexpected error on idle client', err);
   process.exit(-1);
 });
 
-export default pool;
-
-
+module.exports = pool;

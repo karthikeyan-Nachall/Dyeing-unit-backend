@@ -1,19 +1,15 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import pool from '../config/database.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const fs = require('fs');
+const path = require('path');
+const pool = require('../config/database.js');
 
 async function runMigrations() {
   const client = await pool.connect();
-  
+
   try {
     console.log('🚀 Starting database migrations...\n');
 
-    // Get all SQL files in migrations directory
-    const files = fs.readdirSync(__dirname)
+    const files = fs
+      .readdirSync(__dirname)
       .filter(file => file.endsWith('.sql'))
       .sort();
 
@@ -21,7 +17,7 @@ async function runMigrations() {
       console.log(`📄 Running migration: ${file}`);
       const filePath = path.join(__dirname, file);
       const sql = fs.readFileSync(filePath, 'utf8');
-      
+
       await client.query(sql);
       console.log(`✅ Completed: ${file}\n`);
     }
@@ -40,5 +36,3 @@ runMigrations().catch(err => {
   console.error(err);
   process.exit(1);
 });
-
-
