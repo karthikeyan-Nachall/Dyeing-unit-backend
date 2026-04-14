@@ -18,7 +18,7 @@
     "pretest": "npm run rebuild",
     "openapi-spec": "node ./dist/openapi-spec",
     "prestart": "npm run rebuild",
-    "start": "no de dist/index.js",
+    "start": "node dist/index.js",
     "prepare": "npm run build",
     "rebuild": "npm run clean && npm run build"
   },
