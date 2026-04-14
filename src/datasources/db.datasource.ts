@@ -18,11 +18,11 @@ const config = {
 @lifeCycleObserver('datasource')
 export class SfDataSource extends juggler.DataSource
   implements LifeCycleObserver {
-  static dataSourceName = 'sf';
+  static dataSourceName = 'db';
   static readonly defaultConfig = config;
 
   constructor(
-    @inject('datasources.config.sf', {optional: true})
+    @inject('datasources.config.db', {optional: true})
     dsConfig: object = config,
   ) {
     super(dsConfig);
