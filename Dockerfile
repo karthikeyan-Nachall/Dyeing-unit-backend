@@ -11,12 +11,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY package*.json ./
 COPY tsconfig.json ./
+# --ignore-scripts skips `prepare` (which runs `tsc` before `src` exists) and native install hooks
 RUN npm ci --ignore-scripts
 COPY src ./src
 COPY config ./config
 COPY migrations ./migrations
 COPY database ./database
+# Compile / fetch native addons (canvas, bcrypt, etc.) now that toolchain + sources are present
+RUN npm rebuild
 RUN npm run build
+RUN npm prune --omit=dev
 
 FROM node:20-bullseye-slim AS runtime
 WORKDIR /app
@@ -33,8 +37,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
-RUN npm ci --omit=dev --ignore-scripts
-
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/config ./config
 COPY --from=builder /app/migrations ./migrations
