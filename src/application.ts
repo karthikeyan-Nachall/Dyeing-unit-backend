@@ -34,8 +34,8 @@ export class RateCalculatorApiApplication extends BootMixin(
     // Set up the custom sequence
     this.sequence(MySequence);
 
-    this.dataSource(SfDataSource, 'sf');
-    
+    this.dataSource(SfDataSource);
+
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));
 
@@ -70,6 +70,21 @@ export class RateCalculatorApiApplication extends BootMixin(
       controllers: {
         dirs: ['controllers'],
         extensions: ['.controller.js'],
+        nested: true,
+      },
+      repositories: {
+        dirs: ['repositories'],
+        extensions: ['.repository.ts'],
+        nested: true,
+      },
+      models: {
+        dirs: ['models'],
+        extensions: ['.model.ts'],
+        nested: true,
+      },
+      datasources: {
+        dirs: ['datasources'],
+        extensions: ['.datasources.ts'],
         nested: true,
       },
     };
