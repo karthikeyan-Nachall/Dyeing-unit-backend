@@ -7,6 +7,7 @@ import {
 import {RepositoryMixin} from '@loopback/repository';
 import {RestApplication} from '@loopback/rest';
 import {ServiceMixin} from '@loopback/service-proxy';
+import { SfDataSource } from './datasources/sf.datasource.js';
 import path from 'path';
 import {MySequence} from './sequence';
 import {RateCalculatorService, CustomUserService} from './services';
@@ -33,6 +34,8 @@ export class RateCalculatorApiApplication extends BootMixin(
     // Set up the custom sequence
     this.sequence(MySequence);
 
+    this.dataSource(SfDataSource, 'sf');
+    
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));
 
@@ -48,6 +51,8 @@ export class RateCalculatorApiApplication extends BootMixin(
     // Bind the HealthService
     this.service(HealthService);
 
+
+ 
     // ------ Authenticaton Setup ------
     this.component(AuthenticationComponent);
     // Mount jwt component
