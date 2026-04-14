@@ -1,5 +1,5 @@
 import {injectable, inject, BindingScope} from '@loopback/core';
-import {SfDataSource} from '../datasources/sf.datasource';
+import {SfDataSource} from '../datasources/db.datasource';
 
 @injectable({scope: BindingScope.TRANSIENT})
 export class HealthService {

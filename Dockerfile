@@ -14,7 +14,6 @@ COPY tsconfig.json ./
 # --ignore-scripts skips `prepare` (which runs `tsc` before `src` exists) and native install hooks
 RUN npm ci --ignore-scripts
 COPY src ./src
-COPY config ./config
 COPY migrations ./migrations
 COPY database ./database
 # Compile / fetch native addons (canvas, bcrypt, etc.) now that toolchain + sources are present
@@ -39,7 +38,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/config ./config
 COPY --from=builder /app/migrations ./migrations
 COPY --from=builder /app/database ./database
 
