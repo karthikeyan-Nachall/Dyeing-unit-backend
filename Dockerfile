@@ -1,21 +1,24 @@
-FROM node:20-bullseye-slim
-
+FROM node:20-bullseye-slim AS builder
 WORKDIR /app
+COPY package*.json ./
+COPY tsconfig.json ./
+RUN npm ci
+COPY src ./src
+RUN npm run build
 
-# Install fonts and build dependencies for canvas
+FROM node:20-bullseye-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+
 RUN apt-get update && apt-get install -y \
     fonts-dejavu-core \
     fonts-dejavu \
     fontconfig \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy only package files first
 COPY package*.json ./
+RUN npm ci --omit=dev
 
-# Install dependencies (production mode)
-RUN npm install --production
+COPY --from=builder /app/dist ./dist
 
-# Now copy the rest of the source code
-COPY . .
-
-CMD ["node","dist/index.js"]
+CMD ["node", "dist/index.js"]
