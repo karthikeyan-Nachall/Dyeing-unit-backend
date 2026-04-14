@@ -7,7 +7,7 @@ import {
 import {RepositoryMixin} from '@loopback/repository';
 import {RestApplication} from '@loopback/rest';
 import {ServiceMixin} from '@loopback/service-proxy';
-import { SfDataSource } from './datasources/sf.datasource.js';
+import {SfDataSource} from './datasources/sf.datasource';
 import path from 'path';
 import {MySequence} from './sequence';
 import {RateCalculatorService, CustomUserService} from './services';
@@ -66,6 +66,7 @@ export class RateCalculatorApiApplication extends BootMixin(
 
     this.projectRoot = __dirname;
     // Customize @loopback/boot Booter Conventions here
+    // Use .js extensions so boot discovers compiled artifacts under dist/ (Docker/production).
     this.bootOptions = {
       controllers: {
         dirs: ['controllers'],
@@ -74,17 +75,17 @@ export class RateCalculatorApiApplication extends BootMixin(
       },
       repositories: {
         dirs: ['repositories'],
-        extensions: ['.repository.ts'],
+        extensions: ['.repository.js'],
         nested: true,
       },
       models: {
         dirs: ['models'],
-        extensions: ['.model.ts'],
+        extensions: ['.model.js'],
         nested: true,
       },
       datasources: {
         dirs: ['datasources'],
-        extensions: ['.datasources.ts'],
+        extensions: ['.datasource.js'],
         nested: true,
       },
     };
