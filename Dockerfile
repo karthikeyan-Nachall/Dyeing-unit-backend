@@ -18,4 +18,4 @@ RUN npm install --production
 # Now copy the rest of the source code
 COPY . .
 
-
+CMD ["node","dist/index.js"]

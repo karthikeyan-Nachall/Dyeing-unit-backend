@@ -57,6 +57,7 @@
     "loopback-connector-postgresql": "^8.0.7",
     "node-fetch": "^3.3.2",
     "pg": "^8.20.0",
+    "production": "^0.0.2",
     "tslib": "^2.0.0"
   },
   "devDependencies": {
