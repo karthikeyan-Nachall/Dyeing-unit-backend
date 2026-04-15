@@ -20,7 +20,7 @@ export class RateCalculatorController {
     private rateCalculatorService: RateCalculatorService,
   ) {}
 
-  @post('/rate-calculator')
+  @post('/api/rate-calculator')
   @response(200, {
     description: 'Dyeing rate calculation result',
     content: {

@@ -22,7 +22,7 @@ export class ConfigOptionsController {
     public dataSource: SfDataSource,
   ) {}
 
-  @get('/config')
+  @get('/api/config')
   async findAllGrouped(): Promise<any> {
     try {
       const configOptions = await this.configOptionRepository.find({
@@ -51,7 +51,7 @@ export class ConfigOptionsController {
     }
   }
 
-  @get('/config/{type}')
+  @get('/api/config/{type}')
   async findByType(@param.path.string('type') type: string): Promise<any> {
     try {
       const configOptions = await this.configOptionRepository.find({
@@ -72,7 +72,7 @@ export class ConfigOptionsController {
     }
   }
 
-  @post('/config')
+  @post('/api/config')
   async create(
     @requestBody() configData: any,
   ): Promise<any> {
@@ -128,7 +128,7 @@ export class ConfigOptionsController {
     }
   }
 
-  @put('/config/{id}')
+  @put('/api/config/{id}')
   async update(
     @param.path.number('id') id: number,
     @requestBody() configData: any,
@@ -164,7 +164,7 @@ export class ConfigOptionsController {
     }
   }
 
-  @del('/config/{id}')
+  @del('/api/config/{id}')
   async softDelete(@param.path.number('id') id: number): Promise<any> {
     try {
       // Soft delete by setting isActive to false

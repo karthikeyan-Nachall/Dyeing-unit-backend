@@ -11,7 +11,7 @@ export class ChemicalMasterController {
     public chemicalMasterRepository: ChemicalMasterRepository,
   ) {}
 
-  @post('/chemical-masters')
+  @post('/api/chemical-masters')
   @response(200, {description: 'ChemicalMaster model instance', content: {'application/json': {schema: getModelSchemaRef(ChemicalMaster)}}})
   async create(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ChemicalMaster, {title: 'NewChemical', exclude: ['chemicalId']})}}})
@@ -20,19 +20,19 @@ export class ChemicalMasterController {
     return this.chemicalMasterRepository.create(chemical);
   }
 
-  @get('/chemical-masters/count')
+  @get('/api/chemical-masters/count')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(ChemicalMaster) where?: Where<ChemicalMaster>): Promise<Count> {
     return this.chemicalMasterRepository.count(where);
   }
 
-  @get('/chemical-masters')
+  @get('/api/chemical-masters')
   @response(200, {description: 'Array', content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(ChemicalMaster)}}}})
   async find(@param.filter(ChemicalMaster) filter?: Filter<ChemicalMaster>): Promise<ChemicalMaster[]> {
     return this.chemicalMasterRepository.find(filter);
   }
 
-  @patch('/chemical-masters')
+  @patch('/api/chemical-masters')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ChemicalMaster, {partial: true})}}})
@@ -42,7 +42,7 @@ export class ChemicalMasterController {
     return this.chemicalMasterRepository.updateAll(chemical, where);
   }
 
-  @get('/chemical-masters/{id}')
+  @get('/api/chemical-masters/{id}')
   @response(200, {description: 'ChemicalMaster', content: {'application/json': {schema: getModelSchemaRef(ChemicalMaster)}}})
   async findById(
     @param.path.number('id') id: number,
@@ -51,7 +51,7 @@ export class ChemicalMasterController {
     return this.chemicalMasterRepository.findById(id, filter);
   }
 
-  @patch('/chemical-masters/{id}')
+  @patch('/api/chemical-masters/{id}')
   @response(204, {description: 'Success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -61,13 +61,13 @@ export class ChemicalMasterController {
     await this.chemicalMasterRepository.updateById(id, chemical);
   }
 
-  @put('/chemical-masters/{id}')
+  @put('/api/chemical-masters/{id}')
   @response(204, {description: 'Success'})
   async replaceById(@param.path.number('id') id: number, @requestBody() chemical: ChemicalMaster): Promise<void> {
     await this.chemicalMasterRepository.replaceById(id, chemical);
   }
 
-  @del('/chemical-masters/{id}')
+  @del('/api/chemical-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.chemicalMasterRepository.deleteById(id);

@@ -23,7 +23,7 @@ export class AuthController {
     public userService: CustomUserService,
   ) {}
 
-  @post('/auth/login', {
+  @post('/api/auth/login', {
     responses: {
       '200': {
         description: 'Token',
@@ -70,7 +70,7 @@ export class AuthController {
   }
 
   @authenticate('jwt')
-  @get('/auth/me', {
+  @get('/api/auth/me', {
     responses: {
       '200': {
         description: 'The current user',

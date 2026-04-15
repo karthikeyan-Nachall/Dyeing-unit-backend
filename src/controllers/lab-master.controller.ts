@@ -11,7 +11,7 @@ export class LabMasterController {
     public labMasterRepository: LabMasterRepository,
   ) {}
 
-  @post('/lab-masters')
+  @post('/api/lab-masters')
   @response(200, {description: 'LabMaster model instance', content: {'application/json': {schema: getModelSchemaRef(LabMaster)}}})
   async create(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(LabMaster, {title: 'NewLab', exclude: ['labMasterId']})}}})
@@ -20,19 +20,19 @@ export class LabMasterController {
     return this.labMasterRepository.create(lab);
   }
 
-  @get('/lab-masters/count')
+  @get('/api/lab-masters/count')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(LabMaster) where?: Where<LabMaster>): Promise<Count> {
     return this.labMasterRepository.count(where);
   }
 
-  @get('/lab-masters')
+  @get('/api/lab-masters')
   @response(200, {description: 'Array', content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(LabMaster, {includeRelations: true})}}}})
   async find(@param.filter(LabMaster) filter?: Filter<LabMaster>): Promise<LabMaster[]> {
     return this.labMasterRepository.find(filter);
   }
 
-  @patch('/lab-masters')
+  @patch('/api/lab-masters')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(LabMaster, {partial: true})}}})
@@ -42,7 +42,7 @@ export class LabMasterController {
     return this.labMasterRepository.updateAll(lab, where);
   }
 
-  @get('/lab-masters/{id}')
+  @get('/api/lab-masters/{id}')
   @response(200, {description: 'LabMaster', content: {'application/json': {schema: getModelSchemaRef(LabMaster, {includeRelations: true})}}})
   async findById(
     @param.path.number('id') id: number,
@@ -51,7 +51,7 @@ export class LabMasterController {
     return this.labMasterRepository.findById(id, filter);
   }
 
-  @patch('/lab-masters/{id}')
+  @patch('/api/lab-masters/{id}')
   @response(204, {description: 'Success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -61,13 +61,13 @@ export class LabMasterController {
     await this.labMasterRepository.updateById(id, lab);
   }
 
-  @put('/lab-masters/{id}')
+  @put('/api/lab-masters/{id}')
   @response(204, {description: 'Success'})
   async replaceById(@param.path.number('id') id: number, @requestBody() lab: LabMaster): Promise<void> {
     await this.labMasterRepository.replaceById(id, lab);
   }
 
-  @del('/lab-masters/{id}')
+  @del('/api/lab-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.labMasterRepository.deleteById(id);

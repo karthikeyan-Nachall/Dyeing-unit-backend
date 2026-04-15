@@ -34,7 +34,7 @@ export class DyeingEntriesController {
     };
   }
 
-  @get('/entries')
+  @get('/api/entries')
   async find(): Promise<any> {
     try {
       const entries = await this.dyeingEntryRepository.find({
@@ -54,7 +54,7 @@ export class DyeingEntriesController {
     }
   }
 
-  @get('/entries/{id}')
+  @get('/api/entries/{id}')
   async findById(@param.path.number('id') id: number): Promise<any> {
     try {
       const entry = await this.dyeingEntryRepository.findById(id);
@@ -77,7 +77,7 @@ export class DyeingEntriesController {
     }
   }
 
-  @post('/entries')
+  @post('/api/entries')
   async create(
     @requestBody() entryData: any,
   ): Promise<any> {
@@ -128,7 +128,7 @@ export class DyeingEntriesController {
     }
   }
 
-  @put('/entries/{id}')
+  @put('/api/entries/{id}')
   async replaceById(
     @param.path.number('id') id: number,
     @requestBody() entryData: any,
@@ -179,7 +179,7 @@ export class DyeingEntriesController {
     }
   }
 
-  @del('/entries/{id}')
+  @del('/api/entries/{id}')
   async deleteById(@param.path.number('id') id: number): Promise<any> {
     try {
       await this.dyeingEntryRepository.deleteById(id);
@@ -202,7 +202,7 @@ export class DyeingEntriesController {
     }
   }
 
-  @patch('/entries/{id}/toggle-edit')
+  @patch('/api/entries/{id}/toggle-edit')
   async toggleEdit(
     @param.path.number('id') id: number,
     @requestBody() body: any,

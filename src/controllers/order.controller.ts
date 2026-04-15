@@ -27,7 +27,7 @@ export class OrderController {
     public orderRepository: OrderRepository,
   ) {}
 
-  @post('/orders')
+  @post('/api/orders')
   @response(200, {
     description: 'Order model instance',
     content: {'application/json': {schema: getModelSchemaRef(Order)}},
@@ -48,7 +48,7 @@ export class OrderController {
     return this.orderRepository.create(order);
   }
 
-  @get('/orders/count')
+  @get('/api/orders/count')
   @response(200, {
     description: 'Order model count',
     content: {'application/json': {schema: CountSchema}},
@@ -59,7 +59,7 @@ export class OrderController {
     return this.orderRepository.count(where);
   }
 
-  @get('/orders')
+  @get('/api/orders')
   @response(200, {
     description: 'Array of Order model instances',
     content: {
@@ -77,7 +77,7 @@ export class OrderController {
     return this.orderRepository.find(filter);
   }
 
-  @patch('/orders')
+  @patch('/api/orders')
   @response(200, {
     description: 'Order PATCH success count',
     content: {'application/json': {schema: CountSchema}},
@@ -96,7 +96,7 @@ export class OrderController {
     return this.orderRepository.updateAll(order, where);
   }
 
-  @get('/orders/{id}')
+  @get('/api/orders/{id}')
   @response(200, {
     description: 'Order model instance',
     content: {
@@ -112,7 +112,7 @@ export class OrderController {
     return this.orderRepository.findById(id, filter);
   }
 
-  @patch('/orders/{id}')
+  @patch('/api/orders/{id}')
   @response(204, {
     description: 'Order PATCH success',
   })
@@ -130,7 +130,7 @@ export class OrderController {
     await this.orderRepository.updateById(id, order);
   }
 
-  @del('/orders/{id}')
+  @del('/api/orders/{id}')
   @response(204, {
     description: 'Order DELETE success',
   })

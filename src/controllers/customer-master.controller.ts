@@ -28,7 +28,7 @@ export class CustomerMasterController {
     public customerMasterRepository: CustomerMasterRepository,
   ) {}
 
-  @post('/customer-masters')
+  @post('/api/customer-masters')
   @response(200, {
     description: 'CustomerMaster model instance',
     content: {'application/json': {schema: getModelSchemaRef(CustomerMaster)}},
@@ -49,13 +49,13 @@ export class CustomerMasterController {
     return this.customerMasterRepository.create(customerMaster);
   }
 
-  @get('/customer-masters/count')
+  @get('/api/customer-masters/count')
   @response(200, {description: 'CustomerMaster model count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(CustomerMaster) where?: Where<CustomerMaster>): Promise<Count> {
     return this.customerMasterRepository.count(where);
   }
 
-  @get('/customer-masters')
+  @get('/api/customer-masters')
   @response(200, {
     description: 'Array of CustomerMaster model instances',
     content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(CustomerMaster, {includeRelations: true})}}},
@@ -64,7 +64,7 @@ export class CustomerMasterController {
     return this.customerMasterRepository.find(filter);
   }
 
-  @patch('/customer-masters')
+  @patch('/api/customer-masters')
   @response(200, {description: 'CustomerMaster PATCH success count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(CustomerMaster, {partial: true})}}})
@@ -74,7 +74,7 @@ export class CustomerMasterController {
     return this.customerMasterRepository.updateAll(customerMaster, where);
   }
 
-  @get('/customer-masters/{id}')
+  @get('/api/customer-masters/{id}')
   @response(200, {
     description: 'CustomerMaster model instance',
     content: {'application/json': {schema: getModelSchemaRef(CustomerMaster, {includeRelations: true})}},
@@ -86,7 +86,7 @@ export class CustomerMasterController {
     return this.customerMasterRepository.findById(id, filter);
   }
 
-  @patch('/customer-masters/{id}')
+  @patch('/api/customer-masters/{id}')
   @response(204, {description: 'CustomerMaster PATCH success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -96,7 +96,7 @@ export class CustomerMasterController {
     await this.customerMasterRepository.updateById(id, customerMaster);
   }
 
-  @put('/customer-masters/{id}')
+  @put('/api/customer-masters/{id}')
   @response(204, {description: 'CustomerMaster PUT success'})
   async replaceById(
     @param.path.number('id') id: number,
@@ -105,7 +105,7 @@ export class CustomerMasterController {
     await this.customerMasterRepository.replaceById(id, customerMaster);
   }
 
-  @del('/customer-masters/{id}')
+  @del('/api/customer-masters/{id}')
   @response(204, {description: 'CustomerMaster DELETE success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.customerMasterRepository.deleteById(id);

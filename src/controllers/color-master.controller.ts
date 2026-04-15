@@ -11,7 +11,7 @@ export class ColorMasterController {
     public colorMasterRepository: ColorMasterRepository,
   ) {}
 
-  @post('/color-masters')
+  @post('/api/color-masters')
   @response(200, {description: 'ColorMaster model instance', content: {'application/json': {schema: getModelSchemaRef(ColorMaster)}}})
   async create(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ColorMaster, {title: 'NewColor', exclude: ['colorMasterId']})}}})
@@ -20,19 +20,19 @@ export class ColorMasterController {
     return this.colorMasterRepository.create(color);
   }
 
-  @get('/color-masters/count')
+  @get('/api/color-masters/count')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(ColorMaster) where?: Where<ColorMaster>): Promise<Count> {
     return this.colorMasterRepository.count(where);
   }
 
-  @get('/color-masters')
+  @get('/api/color-masters')
   @response(200, {description: 'Array', content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(ColorMaster)}}}})
   async find(@param.filter(ColorMaster) filter?: Filter<ColorMaster>): Promise<ColorMaster[]> {
     return this.colorMasterRepository.find(filter);
   }
 
-  @patch('/color-masters')
+  @patch('/api/color-masters')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ColorMaster, {partial: true})}}})
@@ -42,7 +42,7 @@ export class ColorMasterController {
     return this.colorMasterRepository.updateAll(color, where);
   }
 
-  @get('/color-masters/{id}')
+  @get('/api/color-masters/{id}')
   @response(200, {description: 'ColorMaster', content: {'application/json': {schema: getModelSchemaRef(ColorMaster, {includeRelations: true})}}})
   async findById(
     @param.path.number('id') id: number,
@@ -51,7 +51,7 @@ export class ColorMasterController {
     return this.colorMasterRepository.findById(id, filter);
   }
 
-  @patch('/color-masters/{id}')
+  @patch('/api/color-masters/{id}')
   @response(204, {description: 'Success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -61,13 +61,13 @@ export class ColorMasterController {
     await this.colorMasterRepository.updateById(id, color);
   }
 
-  @put('/color-masters/{id}')
+  @put('/api/color-masters/{id}')
   @response(204, {description: 'Success'})
   async replaceById(@param.path.number('id') id: number, @requestBody() color: ColorMaster): Promise<void> {
     await this.colorMasterRepository.replaceById(id, color);
   }
 
-  @del('/color-masters/{id}')
+  @del('/api/color-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     const labs = await this.colorMasterRepository.labMasters(id).find();

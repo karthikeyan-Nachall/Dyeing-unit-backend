@@ -41,7 +41,7 @@ export class AnalyticsController {
     public dataSource: SfDataSource,
   ) {}
 
-  @get('/analytics/daily-weight')
+  @get('/api/analytics/daily-weight')
   async getDailyWeight(
     @param.query.string('date') date: string,
   ): Promise<any> {
@@ -93,7 +93,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/weekly-weight')
+  @get('/api/analytics/weekly-weight')
   async getWeeklyWeight(
     @param.query.string('startDate') startDate: string,
   ): Promise<any> {
@@ -157,7 +157,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/date-range-weight')
+  @get('/api/analytics/date-range-weight')
   async getDateRangeWeight(
     @param.query.string('startDate') startDate: string,
     @param.query.string('endDate') endDate: string,
@@ -211,7 +211,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/overview')
+  @get('/api/analytics/overview')
   async getOverview(): Promise<any> {
     try {
       const result = await this.dataSource.execute(
@@ -257,7 +257,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/process-distribution')
+  @get('/api/analytics/process-distribution')
   async getProcessDistribution(
     @param.query.string('months') months?: string,
   ): Promise<any> {
@@ -304,7 +304,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/customer-distribution')
+  @get('/api/analytics/customer-distribution')
   async getCustomerDistribution(
     @param.query.string('months') months?: string,
   ): Promise<any> {
@@ -350,7 +350,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/machine-utilization')
+  @get('/api/analytics/machine-utilization')
   async getMachineUtilization(
     @param.query.string('months') months?: string,
   ): Promise<any> {
@@ -432,7 +432,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/color-distribution')
+  @get('/api/analytics/color-distribution')
   async getColorDistribution(
     @param.query.string('months') months?: string,
   ): Promise<any> {
@@ -478,7 +478,7 @@ export class AnalyticsController {
     }
   }
 
-  @get('/analytics/shift-distribution')
+  @get('/api/analytics/shift-distribution')
   async getShiftDistribution(
     @param.query.string('date') date: string,
   ): Promise<any> {

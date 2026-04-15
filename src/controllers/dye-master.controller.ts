@@ -11,7 +11,7 @@ export class DyeMasterController {
     public dyeMasterRepository: DyeMasterRepository,
   ) {}
 
-  @post('/dye-masters')
+  @post('/api/dye-masters')
   @response(200, {description: 'DyeMaster model instance', content: {'application/json': {schema: getModelSchemaRef(DyeMaster)}}})
   async create(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(DyeMaster, {title: 'NewDye', exclude: ['dyeId']})}}})
@@ -20,19 +20,19 @@ export class DyeMasterController {
     return this.dyeMasterRepository.create(dye);
   }
 
-  @get('/dye-masters/count')
+  @get('/api/dye-masters/count')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(DyeMaster) where?: Where<DyeMaster>): Promise<Count> {
     return this.dyeMasterRepository.count(where);
   }
 
-  @get('/dye-masters')
+  @get('/api/dye-masters')
   @response(200, {description: 'Array', content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(DyeMaster)}}}})
   async find(@param.filter(DyeMaster) filter?: Filter<DyeMaster>): Promise<DyeMaster[]> {
     return this.dyeMasterRepository.find(filter);
   }
 
-  @patch('/dye-masters')
+  @patch('/api/dye-masters')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(DyeMaster, {partial: true})}}})
@@ -42,7 +42,7 @@ export class DyeMasterController {
     return this.dyeMasterRepository.updateAll(dye, where);
   }
 
-  @get('/dye-masters/{id}')
+  @get('/api/dye-masters/{id}')
   @response(200, {description: 'DyeMaster', content: {'application/json': {schema: getModelSchemaRef(DyeMaster)}}})
   async findById(
     @param.path.number('id') id: number,
@@ -51,7 +51,7 @@ export class DyeMasterController {
     return this.dyeMasterRepository.findById(id, filter);
   }
 
-  @patch('/dye-masters/{id}')
+  @patch('/api/dye-masters/{id}')
   @response(204, {description: 'Success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -61,13 +61,13 @@ export class DyeMasterController {
     await this.dyeMasterRepository.updateById(id, dye);
   }
 
-  @put('/dye-masters/{id}')
+  @put('/api/dye-masters/{id}')
   @response(204, {description: 'Success'})
   async replaceById(@param.path.number('id') id: number, @requestBody() dye: DyeMaster): Promise<void> {
     await this.dyeMasterRepository.replaceById(id, dye);
   }
 
-  @del('/dye-masters/{id}')
+  @del('/api/dye-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.dyeMasterRepository.deleteById(id);

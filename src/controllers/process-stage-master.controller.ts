@@ -11,7 +11,7 @@ export class ProcessStageMasterController {
     public processStageRepository: ProcessStageMasterRepository,
   ) {}
 
-  @post('/process-stage-masters')
+  @post('/api/process-stage-masters')
   @response(200, {description: 'ProcessStageMaster instance', content: {'application/json': {schema: getModelSchemaRef(ProcessStageMaster)}}})
   async create(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ProcessStageMaster, {title: 'NewStage', exclude: ['stageId']})}}})
@@ -20,19 +20,19 @@ export class ProcessStageMasterController {
     return this.processStageRepository.create(stage);
   }
 
-  @get('/process-stage-masters/count')
+  @get('/api/process-stage-masters/count')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(ProcessStageMaster) where?: Where<ProcessStageMaster>): Promise<Count> {
     return this.processStageRepository.count(where);
   }
 
-  @get('/process-stage-masters')
+  @get('/api/process-stage-masters')
   @response(200, {description: 'Array', content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(ProcessStageMaster, {includeRelations: true})}}}})
   async find(@param.filter(ProcessStageMaster) filter?: Filter<ProcessStageMaster>): Promise<ProcessStageMaster[]> {
     return this.processStageRepository.find(filter);
   }
 
-  @patch('/process-stage-masters')
+  @patch('/api/process-stage-masters')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ProcessStageMaster, {partial: true})}}})
@@ -42,7 +42,7 @@ export class ProcessStageMasterController {
     return this.processStageRepository.updateAll(stage, where);
   }
 
-  @get('/process-stage-masters/{id}')
+  @get('/api/process-stage-masters/{id}')
   @response(200, {description: 'ProcessStageMaster', content: {'application/json': {schema: getModelSchemaRef(ProcessStageMaster, {includeRelations: true})}}})
   async findById(
     @param.path.number('id') id: number,
@@ -51,7 +51,7 @@ export class ProcessStageMasterController {
     return this.processStageRepository.findById(id, filter);
   }
 
-  @patch('/process-stage-masters/{id}')
+  @patch('/api/process-stage-masters/{id}')
   @response(204, {description: 'Success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -61,13 +61,13 @@ export class ProcessStageMasterController {
     await this.processStageRepository.updateById(id, stage);
   }
 
-  @put('/process-stage-masters/{id}')
+  @put('/api/process-stage-masters/{id}')
   @response(204, {description: 'Success'})
   async replaceById(@param.path.number('id') id: number, @requestBody() stage: ProcessStageMaster): Promise<void> {
     await this.processStageRepository.replaceById(id, stage);
   }
 
-  @del('/process-stage-masters/{id}')
+  @del('/api/process-stage-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.processStageRepository.deleteById(id);
