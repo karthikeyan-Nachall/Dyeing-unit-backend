@@ -17,7 +17,24 @@ import {
   UserServiceBindings,
   TokenServiceBindings,
 } from '@loopback/authentication-jwt';
-
+import { BrandMasterRepository } from './repositories/brand-master.repository';
+import { LabMasterRepository } from './repositories/lab-master.repository';
+import { OrderRepository } from './repositories/order.repository';
+import { ProcessStageMasterRepository } from './repositories/process-stage-master.repository';
+import { ChemicalMasterRepository } from './repositories/chemical-master.repository';
+import { DyeMasterRepository } from './repositories/dye-master.repository';
+import { CustomerMasterRepository } from './repositories/customer-master.repository';
+import { ChemicalUsageRepository } from './repositories/chemical-usage.repository';
+import { ColorMasterRepository } from './repositories/color-master.repository';
+import {BrandMasterController} from './controllers/brand-master.controller';
+import {LabMasterController} from './controllers/lab-master.controller';
+import {OrderController} from './controllers/order.controller';
+import {ProcessStageMasterController} from './controllers/process-stage-master.controller';
+import {ChemicalMasterController} from './controllers/chemical-master.controller';
+import {DyeMasterController} from './controllers/dye-master.controller';
+import {CustomerMasterController} from './controllers/customer-master.controller';
+import {ChemicalUsageController} from './controllers/chemical-usage.controller';
+ 
 import {HealthService} from './services/health.service';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -35,6 +52,24 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.sequence(MySequence);
 
     this.dataSource(SfDataSource);
+    this.repository(BrandMasterRepository);
+    this.repository(LabMasterRepository);
+    this.repository(OrderRepository);
+    this.repository(ProcessStageMasterRepository);
+    this.repository(ChemicalMasterRepository);
+    this.repository(DyeMasterRepository);
+    this.repository(CustomerMasterRepository);
+    this.repository(ChemicalUsageRepository);
+    this.repository(ColorMasterRepository);
+
+    this.controller(BrandMasterController);
+    this.controller(LabMasterController);
+    this.controller(OrderController);
+    this.controller(ProcessStageMasterController);
+    this.controller(ChemicalMasterController);
+    this.controller(DyeMasterController);
+    this.controller(CustomerMasterController);
+    this.controller(ChemicalUsageController);
 
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));

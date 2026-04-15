@@ -1,4 +1,12 @@
-import {Count, CountSchema, Filter, FilterExcludingWhere, repository, Where} from '@loopback/repository';
+import {
+  Count,
+  CountSchema,
+  DataObject,
+  Filter,
+  FilterExcludingWhere,
+  repository,
+  Where,
+} from '@loopback/repository';
 import {post, param, get, getModelSchemaRef, patch, put, del, requestBody, response, HttpErrors} from '@loopback/rest';
 import {ChemicalUsage} from '../models';
 import {ChemicalUsageRepository} from '../repositories';
@@ -33,6 +41,14 @@ export class ChemicalUsageController {
 
     // Strip any accidentally nested relationship objects — only store the foreign keys
     const {processStage, labMaster, ...cleanUsage} = usage as any;
+
+    if (
+      cleanUsage.remarks !== undefined &&
+      cleanUsage.remarks !== null &&
+      String(cleanUsage.remarks).trim() === ''
+    ) {
+      delete cleanUsage.remarks;
+    }
 
     return this.chemicalUsageRepository.create(cleanUsage);
   }
@@ -75,7 +91,12 @@ export class ChemicalUsageController {
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ChemicalUsage, {partial: true})}}})
     usage: ChemicalUsage,
   ): Promise<void> {
-    await this.chemicalUsageRepository.updateById(id, usage);
+    const patch: DataObject<ChemicalUsage> = Object.assign({}, usage);
+    const remarks = patch.remarks;
+    if (remarks !== undefined && remarks !== null && String(remarks).trim() === '') {
+      (patch as {remarks?: string | null}).remarks = null;
+    }
+    await this.chemicalUsageRepository.updateById(id, patch);
   }
 
   @put('/chemical-usages/{id}')

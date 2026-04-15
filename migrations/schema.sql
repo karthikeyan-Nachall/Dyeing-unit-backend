@@ -14,7 +14,15 @@ CREATE TABLE IF NOT EXISTS customer_master (
     is_active      BOOLEAN DEFAULT TRUE
 );
 
--- 2. Chemical Master
+-- 2. Brand Master (chemical_master / dye_master FK → brand_master)
+CREATE TABLE IF NOT EXISTS brand_master (
+    brand_id    SERIAL PRIMARY KEY,
+    brand_name  VARCHAR(255) NOT NULL,
+    brand_code  VARCHAR(100),
+    is_active   BOOLEAN DEFAULT TRUE
+);
+
+-- 3. Chemical Master
 CREATE TABLE IF NOT EXISTS chemical_master (
     chemical_id   SERIAL PRIMARY KEY,
     chemical_name VARCHAR(255) NOT NULL,
@@ -22,10 +30,11 @@ CREATE TABLE IF NOT EXISTS chemical_master (
     base_rate     NUMERIC(12, 4) NOT NULL,
     unit          VARCHAR(50),
     supplier      VARCHAR(255),
-    is_active     BOOLEAN DEFAULT TRUE
+    is_active     BOOLEAN DEFAULT TRUE,
+    brand_id      INTEGER REFERENCES brand_master(brand_id)
 );
 
--- 3. Dye Master
+-- 4. Dye Master
 CREATE TABLE IF NOT EXISTS dye_master (
     dye_id    SERIAL PRIMARY KEY,
     dye_name  VARCHAR(255) NOT NULL,
@@ -33,10 +42,15 @@ CREATE TABLE IF NOT EXISTS dye_master (
     base_rate NUMERIC(12, 4) NOT NULL,
     color_type VARCHAR(100),
     supplier  VARCHAR(255),
-    is_active BOOLEAN DEFAULT TRUE
+    is_active BOOLEAN DEFAULT TRUE,
+    brand_id  INTEGER REFERENCES brand_master(brand_id)
 );
 
--- 4. Color Master
+-- Legacy DBs: add brand_id if tables were created from an older schema.sql
+ALTER TABLE chemical_master ADD COLUMN IF NOT EXISTS brand_id INTEGER REFERENCES brand_master(brand_id);
+ALTER TABLE dye_master ADD COLUMN IF NOT EXISTS brand_id INTEGER REFERENCES brand_master(brand_id);
+
+-- 5. Color Master
 CREATE TABLE IF NOT EXISTS color_master (
     color_master_id SERIAL PRIMARY KEY,
     color_name      VARCHAR(255) NOT NULL,
@@ -45,7 +59,7 @@ CREATE TABLE IF NOT EXISTS color_master (
     is_active       BOOLEAN DEFAULT TRUE
 );
 
--- 5. Lab Master  (FK → color_master)
+-- 6. Lab Master  (FK → color_master)
 CREATE TABLE IF NOT EXISTS lab_master (
     lab_master_id   SERIAL PRIMARY KEY,
     lab_name        VARCHAR(255) NOT NULL,
@@ -55,7 +69,28 @@ CREATE TABLE IF NOT EXISTS lab_master (
     color_master_id INTEGER REFERENCES color_master(color_master_id)
 );
 
--- 6. Process Stage Master  (FK → lab_master)
+-- 7. Orders ("order" is quoted — reserved word in SQL; matches LoopBack public.order)
+CREATE TABLE IF NOT EXISTS public."order" (
+    id                 SERIAL PRIMARY KEY,
+    customer_id        INTEGER NOT NULL REFERENCES customer_master(customer_id),
+    order_no           VARCHAR(100) NOT NULL,
+    lab_master_id      INTEGER NOT NULL REFERENCES lab_master(lab_master_id),
+    color_master_ids   JSONB DEFAULT '[]'::jsonb,
+    cust_dc_no         VARCHAR(100),
+    fabric_type        VARCHAR(100),
+    quantity           NUMERIC,
+    weight             NUMERIC,
+    status             VARCHAR(50) DEFAULT 'CREATED',
+    created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS color_master_ids JSONB DEFAULT '[]'::jsonb;
+
+CREATE INDEX IF NOT EXISTS idx_order_customer ON public."order"(customer_id);
+CREATE INDEX IF NOT EXISTS idx_order_lab ON public."order"(lab_master_id);
+CREATE INDEX IF NOT EXISTS idx_order_no ON public."order"(order_no);
+
+-- 8. Process Stage Master  (FK → lab_master)
 CREATE TABLE IF NOT EXISTS process_stage_master (
     stage_id       SERIAL PRIMARY KEY,
     lab_master_id  INTEGER NOT NULL REFERENCES lab_master(lab_master_id),
@@ -64,18 +99,30 @@ CREATE TABLE IF NOT EXISTS process_stage_master (
     description    TEXT
 );
 
--- 7. Chemical Usage  (FK → process_stage_master, chemical_master, dye_master)
+-- 9. Chemical Usage  (matches ChemicalUsage model: stage + lab + optional chemical/dye)
 CREATE TABLE IF NOT EXISTS chemical_usage (
-    usage_id    SERIAL PRIMARY KEY,
-    stage_id    INTEGER NOT NULL REFERENCES process_stage_master(stage_id),
-    chemical_id INTEGER REFERENCES chemical_master(chemical_id),
-    dye_id      INTEGER REFERENCES dye_master(dye_id),
-    percentage  NUMERIC(10, 4) NOT NULL,
-    remarks     TEXT,
+    usage_id      SERIAL PRIMARY KEY,
+    stage_id      INTEGER NOT NULL REFERENCES process_stage_master(stage_id),
+    lab_master_id INTEGER NOT NULL REFERENCES lab_master(lab_master_id),
+    chemical_id   INTEGER REFERENCES chemical_master(chemical_id),
+    dye_id        INTEGER REFERENCES dye_master(dye_id),
+    percentage    NUMERIC(10, 4) NOT NULL,
+    quantity      NUMERIC,
+    remarks       TEXT,
     CONSTRAINT chk_chemical_or_dye CHECK (
         chemical_id IS NOT NULL OR dye_id IS NOT NULL
     )
 );
+
+-- Legacy: add columns if table predates LoopBack model
+ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS lab_master_id INTEGER REFERENCES lab_master(lab_master_id);
+ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS quantity NUMERIC;
+UPDATE chemical_usage cu
+SET lab_master_id = psm.lab_master_id
+FROM process_stage_master psm
+WHERE cu.stage_id = psm.stage_id
+  AND cu.lab_master_id IS NULL;
+ALTER TABLE chemical_usage ALTER COLUMN lab_master_id SET NOT NULL;
 
 -- ============================================================
 --  Indexes for performance
@@ -83,7 +130,11 @@ CREATE TABLE IF NOT EXISTS chemical_usage (
 CREATE INDEX IF NOT EXISTS idx_lab_master_color ON lab_master(color_master_id);
 CREATE INDEX IF NOT EXISTS idx_process_stage_lab ON process_stage_master(lab_master_id, stage_order);
 CREATE INDEX IF NOT EXISTS idx_chemical_usage_stage ON chemical_usage(stage_id);
+CREATE INDEX IF NOT EXISTS idx_chemical_usage_lab ON chemical_usage(lab_master_id);
 CREATE INDEX IF NOT EXISTS idx_color_master_name ON color_master(LOWER(color_name));
+CREATE INDEX IF NOT EXISTS idx_chemical_master_brand ON chemical_master(brand_id);
+CREATE INDEX IF NOT EXISTS idx_dye_master_brand ON dye_master(brand_id);
+CREATE INDEX IF NOT EXISTS idx_brand_master_name ON brand_master(LOWER(brand_name));
 
 -- ============================================================
 --  Dyeing Unit Module Migrations

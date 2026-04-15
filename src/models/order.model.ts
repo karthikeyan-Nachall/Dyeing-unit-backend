@@ -46,6 +46,15 @@ export class Order extends Entity {
   )
   labMasterId: number;
 
+  /** All colors covered by this order (JSON array of color_master PKs in PostgreSQL). */
+  @property({
+    type: 'array',
+    itemType: 'number',
+    default: () => [],
+    postgresql: {columnName: 'color_master_ids', dataType: 'jsonb'},
+  })
+  colorMasterIds?: number[];
+
   @property({
     type: 'string',
     postgresql: {columnName: 'cust_dc_no', dataType: 'varchar', dataLength: 100},
