@@ -47,7 +47,7 @@ export class RateCalculatorApiApplication extends BootMixin(
 ) {
   constructor(options: ApplicationConfig = {}) {
     super(options);
-    this.restServer.basePath('/api');
+  
     // Set up the custom sequence
     this.sequence(MySequence);
 

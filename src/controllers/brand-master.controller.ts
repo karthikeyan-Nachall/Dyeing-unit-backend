@@ -11,7 +11,7 @@ export class BrandMasterController {
     public brandMasterRepository: BrandMasterRepository,
   ) {}
 
-  @post('/brand-masters')
+  @post('/api/brand-masters')
   @response(200, {description: 'BrandMaster model instance', content: {'application/json': {schema: getModelSchemaRef(BrandMaster)}}})
   async create(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(BrandMaster, {title: 'NewBrand', exclude: ['brandId']})}}})
@@ -20,19 +20,19 @@ export class BrandMasterController {
     return this.brandMasterRepository.create(brand);
   }
 
-  @get('/brand-masters/count')
+  @get('/api/brand-masters/count')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async count(@param.where(BrandMaster) where?: Where<BrandMaster>): Promise<Count> {
     return this.brandMasterRepository.count(where);
   }
 
-  @get('/brand-masters')
+  @get('/api/brand-masters')
   @response(200, {description: 'Array', content: {'application/json': {schema: {type: 'array', items: getModelSchemaRef(BrandMaster)}}}})
   async find(@param.filter(BrandMaster) filter?: Filter<BrandMaster>): Promise<BrandMaster[]> {
     return this.brandMasterRepository.find(filter);
   }
 
-  @patch('/brand-masters')
+  @patch('/api/brand-masters')
   @response(200, {description: 'Count', content: {'application/json': {schema: CountSchema}}})
   async updateAll(
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(BrandMaster, {partial: true})}}})
@@ -42,7 +42,7 @@ export class BrandMasterController {
     return this.brandMasterRepository.updateAll(brand, where);
   }
 
-  @get('/brand-masters/{id}')
+  @get('/api/brand-masters/{id}')
   @response(200, {description: 'BrandMaster', content: {'application/json': {schema: getModelSchemaRef(BrandMaster)}}})
   async findById(
     @param.path.number('id') id: number,
@@ -51,7 +51,7 @@ export class BrandMasterController {
     return this.brandMasterRepository.findById(id, filter);
   }
 
-  @patch('/brand-masters/{id}')
+  @patch('/api/brand-masters/{id}')
   @response(204, {description: 'Success'})
   async updateById(
     @param.path.number('id') id: number,
@@ -61,13 +61,13 @@ export class BrandMasterController {
     await this.brandMasterRepository.updateById(id, brand);
   }
 
-  @put('/brand-masters/{id}')
+  @put('/api/brand-masters/{id}')
   @response(204, {description: 'Success'})
   async replaceById(@param.path.number('id') id: number, @requestBody() brand: BrandMaster): Promise<void> {
     await this.brandMasterRepository.replaceById(id, brand);
   }
 
-  @del('/brand-masters/{id}')
+  @del('/api/brand-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.brandMasterRepository.deleteById(id);
