@@ -16,6 +16,7 @@ import {
   del,
   requestBody,
   response,
+  HttpErrors,
 } from '@loopback/rest';
 import {MlrMaster} from '../models';
 import {MlrMasterRepository} from '../repositories';
@@ -49,32 +50,49 @@ export class MlrMasterController {
   ): Promise<MlrMaster> {
     // Generate MLR Code safely (RCxxxxx format) - Color specific sequence
     if (!mlrMaster.mlrCode) {
-      console.log('DEBUG: Generating MLR Code for colorMasterId:', mlrMaster.colorMasterId);
-      
-      // Find the latest RC number for this specific color
-      const lastMlrForColor = await this.mlrMasterRepository.find({
-        where: { colorMasterId: mlrMaster.colorMasterId },
-        order: ['id DESC'],
-        limit: 1
-      });
+      try {
+        const colorId = Number(mlrMaster.colorMasterId);
+        if (isNaN(colorId)) {
+          throw new HttpErrors.BadRequest('Valid colorMasterId is required for RC generation');
+        }
 
-      console.log('DEBUG: Last MLR found for color:', lastMlrForColor);
 
-      let nextId = 10001;
-      if (lastMlrForColor.length > 0) {
-        const lastCode = lastMlrForColor[0].mlrCode;
-        if (lastCode && lastCode.startsWith('RC')) {
-          const numPart = parseInt(lastCode.replace('RC', ''), 10);
-          console.log('DEBUG: Last numPart found:', numPart);
-          if (!isNaN(numPart)) {
-            nextId = numPart + 1;
+        
+        // Find the latest RC number for this specific color
+        const latestMlr = await this.mlrMasterRepository.findOne({
+          where: { colorMasterId: colorId },
+          order: ['id DESC'],
+        });
+
+        
+
+        let nextId = 10001;
+        if (latestMlr) {
+          const lastCode = latestMlr.mlrCode;
+          if (lastCode && lastCode.startsWith('RC')) {
+            const numPart = parseInt(lastCode.replace('RC', ''), 10);
+            if (!isNaN(numPart)) {
+              nextId = numPart + 1;
+            }
           }
         }
+        
+        mlrMaster.mlrCode = `RC${nextId}`;
+        
+
+      } catch (err) {
+        console.error('ERROR during RC generation:', err);
+        if (err instanceof HttpErrors.HttpError) throw err;
+        throw new HttpErrors.InternalServerError(`Failed to generate RC code: ${err.message}`);
       }
-      mlrMaster.mlrCode = `RC${nextId}`;
-      console.log('DEBUG: Generated mlrCode:', mlrMaster.mlrCode);
     }
-    return this.mlrMasterRepository.create(mlrMaster);
+    
+    try {
+      return await this.mlrMasterRepository.create(mlrMaster);
+    } catch (err) {
+      console.error('ERROR creating MlrMaster:', err);
+      throw new HttpErrors.InternalServerError(`Database error creating RC: ${err.message}`);
+    }
   }
 
   @get('/api/mlr-masters/count')

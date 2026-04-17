@@ -89,11 +89,11 @@ export class RateCalculatorService {
     }
 
     // ─── Step 2: Fetch chemical usages for the given lab ─────────────
-    console.log(`RateCalculator: Fetching usages for MLR ID: ${resolvedMlrId}`);
+   
     const allUsageRows = await this.chemicalUsageRepo.find({
       where: { mlrId: Number(resolvedMlrId) } as object,
     });
-    console.log(`RateCalculator: Found ${allUsageRows.length} usage rows for MLR ID ${resolvedMlrId}`);
+    
 
     // Extract unique stage IDs from the usage rows
     const uniqueStageIds = [...new Set(allUsageRows.map(u => Number(u.stageId)))];

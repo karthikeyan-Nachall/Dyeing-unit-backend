@@ -28,8 +28,6 @@ export class ChemicalUsageController {
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ChemicalUsage, {title: 'NewUsage', exclude: ['usageId']})}}})
     usage: Omit<ChemicalUsage, 'usageId'>,
   ): Promise<ChemicalUsage> {
-    console.log("Request Body:", usage);
-
     // Validate that stageId references an existing ProcessStageMaster
     const stageExists = await this.processStageMasterRepository.exists(usage.stageId);
     if (!stageExists) {
