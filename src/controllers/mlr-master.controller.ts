@@ -48,17 +48,17 @@ export class MlrMasterController {
     })
     mlrMaster: Omit<MlrMaster, 'id'>,
   ): Promise<MlrMaster> {
-    // Generate MLR Code safely (RCxxxxx format) - Color specific sequence
+    // Generate MLR Code safely (MLRxxxxx format) - Color specific sequence
     if (!mlrMaster.mlrCode) {
       try {
         const colorId = Number(mlrMaster.colorMasterId);
         if (isNaN(colorId)) {
-          throw new HttpErrors.BadRequest('Valid colorMasterId is required for RC generation');
+          throw new HttpErrors.BadRequest('Valid colorMasterId is required for MLR generation');
         }
 
 
         
-        // Find the latest RC number for this specific color
+        // Find the latest MLR number for this specific color
         const latestMlr = await this.mlrMasterRepository.findOne({
           where: { colorMasterId: colorId },
           order: ['id DESC'],
@@ -69,29 +69,30 @@ export class MlrMasterController {
         let nextId = 10001;
         if (latestMlr) {
           const lastCode = latestMlr.mlrCode;
-          if (lastCode && lastCode.startsWith('RC')) {
-            const numPart = parseInt(lastCode.replace('RC', ''), 10);
+          if (lastCode && (lastCode.startsWith('MLR') || lastCode.startsWith('RC'))) {
+            // Support both MLR and legacy RC numbers for incrementing
+            const numPart = parseInt(lastCode.replace('MLR', '').replace('RC', ''), 10);
             if (!isNaN(numPart)) {
               nextId = numPart + 1;
             }
           }
         }
         
-        mlrMaster.mlrCode = `RC${nextId}`;
+        mlrMaster.mlrCode = `MLR${nextId}`;
         
 
-      } catch (err) {
-        console.error('ERROR during RC generation:', err);
+      } catch (err: any) {
+        console.error('ERROR during MLR generation:', err);
         if (err instanceof HttpErrors.HttpError) throw err;
-        throw new HttpErrors.InternalServerError(`Failed to generate RC code: ${err.message}`);
+        throw new HttpErrors.InternalServerError(`Failed to generate MLR code: ${err.message}`);
       }
     }
     
     try {
       return await this.mlrMasterRepository.create(mlrMaster);
-    } catch (err) {
+    } catch (err: any) {
       console.error('ERROR creating MlrMaster:', err);
-      throw new HttpErrors.InternalServerError(`Database error creating RC: ${err.message}`);
+      throw new HttpErrors.InternalServerError(`Database error creating MLR: ${err.message}`);
     }
   }
 

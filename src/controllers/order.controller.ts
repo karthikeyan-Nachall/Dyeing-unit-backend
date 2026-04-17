@@ -46,7 +46,7 @@ export class OrderController {
     order: Omit<Order, 'id'>,
   ): Promise<Order> {
     if (!order.orderNo) {
-      order.orderNo = await this.generateSequence('ORD');
+      order.orderNo = await this.generateSequence('ORD', Number(order.customerId));
     }
     return this.orderRepository.create(order);
   }
@@ -79,27 +79,40 @@ export class OrderController {
       recipe: payload.recipe,
       orderType: 'QUOTATION',
       status: 'PENDING',
-      orderNo: await this.generateSequence('QUT')
+      orderNo: await this.generateSequence('QUT', Number(payload.customerId))
     });
     console.log('--- CREATING ORDER DATA ---', JSON.stringify(orderData, null, 2));
     return this.orderRepository.create(orderData);
   }
 
-  private async generateSequence(prefix: string): Promise<string> {
-    const records = await this.orderRepository.find({
-      order: ['id DESC'],
-      limit: 100 // look at recent ones
+  private async generateSequence(prefix: string, customerId: number): Promise<string> {
+    const cid = Number(customerId);
+    console.log(`[SEQUENCE DEBUG] Request: prefix="${prefix}", customerId=${cid} (original: ${customerId})`);
+
+    if (isNaN(cid) || cid <= 0) {
+      console.error(`[SEQUENCE DEBUG] CRITICAL ERROR: Invalid customerId "${customerId}"! Sequence might be globally shared or reset.`);
+    }
+
+    const latestOrder = await this.orderRepository.findOne({
+      where: {
+        customerId: isNaN(cid) ? undefined : cid,
+        orderNo: { like: `${prefix}%` }
+      },
+      order: ['id DESC']
     });
-    // filter to match prefix
-    const prefixed = records.filter(r => r.orderNo && r.orderNo.startsWith(prefix));
+
+    console.log(`[SEQUENCE DEBUG] Latest order found for customer ${cid}:`, latestOrder ? latestOrder.orderNo : 'NONE_FOUND');
+
     let nextNum = 10001;
-    if (prefixed.length > 0) {
-      const match = prefixed[0].orderNo.match(new RegExp(`^${prefix}(\\d+)`));
+    if (latestOrder && latestOrder.orderNo) {
+      const match = latestOrder.orderNo.match(new RegExp(`^${prefix}(\\d+)`));
       if (match && match[1]) {
         nextNum = parseInt(match[1], 10) + 1;
       }
     }
-    return `${prefix}${nextNum}`;
+    const result = `${prefix}${nextNum}`;
+    console.log(`[SEQUENCE DEBUG] FINAL RESULT: ${result}`);
+    return result;
   }
 
   @get('/api/orders/count')

@@ -123,6 +123,13 @@ export class Order extends Entity {
   })
   createdAt?: string;
 
+  @property({
+    type: 'date',
+    defaultFn: 'now',
+    postgresql: {columnName: 'updated_at', dataType: 'timestamp'},
+  })
+  updatedAt?: string;
+
   constructor(data?: Partial<Order>) {
     super(data);
   }

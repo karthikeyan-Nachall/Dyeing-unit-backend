@@ -1,9 +1,19 @@
 -- ============================================================
---  Dyeing Rate Calculator – PostgreSQL Schema
+--  Dyeing Rate Calculator – Consolidated PostgreSQL Schema
 --  Database: rateCalculatorsf
+--  Consolidated on: 2026-04-17
 -- ============================================================
 
--- 1. Customer Master
+-- 1. Create trigger function for automatic updated_at
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- 2. Customer Master
 CREATE TABLE IF NOT EXISTS customer_master (
     customer_id   SERIAL PRIMARY KEY,
     customer_name VARCHAR(255) NOT NULL,
@@ -14,7 +24,7 @@ CREATE TABLE IF NOT EXISTS customer_master (
     is_active      BOOLEAN DEFAULT TRUE
 );
 
--- 2. Brand Master (chemical_master / dye_master FK → brand_master)
+-- 3. Brand Master
 CREATE TABLE IF NOT EXISTS brand_master (
     brand_id    SERIAL PRIMARY KEY,
     brand_name  VARCHAR(255) NOT NULL,
@@ -22,7 +32,7 @@ CREATE TABLE IF NOT EXISTS brand_master (
     is_active   BOOLEAN DEFAULT TRUE
 );
 
--- 3. Chemical Master
+-- 4. Chemical Master
 CREATE TABLE IF NOT EXISTS chemical_master (
     chemical_id   SERIAL PRIMARY KEY,
     chemical_name VARCHAR(255) NOT NULL,
@@ -34,7 +44,7 @@ CREATE TABLE IF NOT EXISTS chemical_master (
     brand_id      INTEGER REFERENCES brand_master(brand_id)
 );
 
--- 4. Dye Master
+-- 5. Dye Master
 CREATE TABLE IF NOT EXISTS dye_master (
     dye_id    SERIAL PRIMARY KEY,
     dye_name  VARCHAR(255) NOT NULL,
@@ -46,11 +56,7 @@ CREATE TABLE IF NOT EXISTS dye_master (
     brand_id  INTEGER REFERENCES brand_master(brand_id)
 );
 
--- Legacy DBs: add brand_id if tables were created from an older schema.sql
-ALTER TABLE chemical_master ADD COLUMN IF NOT EXISTS brand_id INTEGER REFERENCES brand_master(brand_id);
-ALTER TABLE dye_master ADD COLUMN IF NOT EXISTS brand_id INTEGER REFERENCES brand_master(brand_id);
-
--- 5. Color Master
+-- 6. Color Master
 CREATE TABLE IF NOT EXISTS color_master (
     color_master_id SERIAL PRIMARY KEY,
     color_name      VARCHAR(255) NOT NULL,
@@ -59,10 +65,10 @@ CREATE TABLE IF NOT EXISTS color_master (
     is_active       BOOLEAN DEFAULT TRUE
 );
 
--- 6. MLR Master (FK → color_master)
+-- 7. MLR Master (Master Lab Recipe)
 CREATE TABLE IF NOT EXISTS mlr_master (
     id SERIAL PRIMARY KEY,
-    mlr_code VARCHAR(100) UNIQUE NOT NULL,
+    mlr_code VARCHAR(100) NOT NULL,
     mlr_name VARCHAR(255) NOT NULL,
     color_master_id INTEGER NOT NULL REFERENCES color_master(color_master_id),
     version INTEGER DEFAULT 1,
@@ -71,7 +77,17 @@ CREATE TABLE IF NOT EXISTS mlr_master (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 7. Orders ("order" is quoted — reserved word in SQL; matches LoopBack public.order)
+-- Composite Unique Constraint for mlr_master: Each color has its own sequence
+-- Safe multi-step update for constraints and indexes
+ALTER TABLE mlr_master DROP CONSTRAINT IF EXISTS mlr_master_mlr_code_key;
+ALTER TABLE mlr_master DROP CONSTRAINT IF EXISTS unique_mlr_code_per_color;
+DROP INDEX IF EXISTS unique_mlr_code_per_color;
+ALTER TABLE mlr_master ADD CONSTRAINT unique_mlr_code_per_color UNIQUE (color_master_id, mlr_code);
+
+CREATE INDEX IF NOT EXISTS idx_mlr_master_color ON mlr_master(color_master_id);
+CREATE INDEX IF NOT EXISTS idx_mlr_master_code ON mlr_master(mlr_code);
+
+-- 8. Order Table
 CREATE TABLE IF NOT EXISTS public."order" (
     id                 SERIAL PRIMARY KEY,
     customer_id        INTEGER NOT NULL REFERENCES customer_master(customer_id),
@@ -84,25 +100,46 @@ CREATE TABLE IF NOT EXISTS public."order" (
     weight             NUMERIC,
     status             VARCHAR(50) DEFAULT 'PENDING',
     order_type         VARCHAR(50) DEFAULT 'ORDER',
-    created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    total_cost         NUMERIC,
+    cost_breakdown     JSONB,
+    recipe             JSONB,
+    created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS color_master_ids JSONB DEFAULT '[]'::jsonb;
+-- Automatic updated_at for order
+DROP TRIGGER IF EXISTS update_order_updated_at ON public."order";
+CREATE TRIGGER update_order_updated_at BEFORE UPDATE
+    ON public."order" FOR EACH ROW
+    EXECUTE FUNCTION update_updated_at_column();
+
+-- Ensure latest columns exist if table was older
+ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS total_cost NUMERIC;
+ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS cost_breakdown JSONB;
+ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS recipe JSONB;
+ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+-- Re-apply trigger to ensure it exists on old tables too
+DROP TRIGGER IF EXISTS update_order_updated_at ON public."order";
+CREATE TRIGGER update_order_updated_at BEFORE UPDATE
+    ON public."order" FOR EACH ROW
+    EXECUTE FUNCTION update_updated_at_column();
 
 CREATE INDEX IF NOT EXISTS idx_order_customer ON public."order"(customer_id);
 CREATE INDEX IF NOT EXISTS idx_order_mlr ON public."order"(mlr_id);
-CREATE INDEX IF NOT EXISTS idx_order_no ON public."order"(order_no);
 
--- 8. Process Stage Master
+-- 9. Process Stage Master
 CREATE TABLE IF NOT EXISTS process_stage_master (
     stage_id       SERIAL PRIMARY KEY,
-    mlr_id         INTEGER REFERENCES mlr_master(id),
+    mlr_id         INTEGER NOT NULL REFERENCES mlr_master(id),
     stage_name     VARCHAR(255) NOT NULL,
     stage_order    INTEGER NOT NULL,
     description    TEXT
 );
 
--- 9. Chemical Usage
+CREATE INDEX IF NOT EXISTS idx_process_stage_mlr ON process_stage_master(mlr_id, stage_order);
+
+-- 10. Chemical Usage
 CREATE TABLE IF NOT EXISTS chemical_usage (
     usage_id      SERIAL PRIMARY KEY,
     stage_id      INTEGER NOT NULL REFERENCES process_stage_master(stage_id),
@@ -117,46 +154,10 @@ CREATE TABLE IF NOT EXISTS chemical_usage (
     )
 );
 
--- Legacy: add columns if table predates current schema
-ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS mlr_id INTEGER REFERENCES mlr_master(id);
-ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS stage_name VARCHAR(255);
-ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS stage_order INTEGER;
-ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS description TEXT;
-ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS mlr_id INTEGER REFERENCES mlr_master(id);
-ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS quantity NUMERIC;
-UPDATE chemical_usage cu
-SET mlr_id = psm.mlr_id
-FROM process_stage_master psm
-WHERE cu.stage_id = psm.stage_id
-  AND cu.mlr_id IS NULL;
-
--- ============================================================
---  Indexes for performance
--- ============================================================
-CREATE INDEX IF NOT EXISTS idx_mlr_master_color ON mlr_master(color_master_id);
-CREATE INDEX IF NOT EXISTS idx_mlr_master_code ON mlr_master(mlr_code);
-CREATE INDEX IF NOT EXISTS idx_process_stage_mlr ON process_stage_master(mlr_id, stage_order);
 CREATE INDEX IF NOT EXISTS idx_chemical_usage_stage ON chemical_usage(stage_id);
 CREATE INDEX IF NOT EXISTS idx_chemical_usage_mlr ON chemical_usage(mlr_id);
-CREATE INDEX IF NOT EXISTS idx_color_master_name ON color_master(LOWER(color_name));
-CREATE INDEX IF NOT EXISTS idx_chemical_master_brand ON chemical_master(brand_id);
-CREATE INDEX IF NOT EXISTS idx_dye_master_brand ON dye_master(brand_id);
-CREATE INDEX IF NOT EXISTS idx_brand_master_name ON brand_master(LOWER(brand_name));
 
--- ============================================================
---  Dyeing Unit Module Migrations
--- ============================================================
-
--- Create trigger function to update updated_at timestamp if it doesn't exist
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = CURRENT_TIMESTAMP;
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
-
--- Create dyeing_entries table
+-- 11. Dyeing Unit Module: Entries
 CREATE TABLE IF NOT EXISTS dyeing_entries (
     id SERIAL PRIMARY KEY,
     entry_date DATE NOT NULL,
@@ -176,17 +177,12 @@ CREATE TABLE IF NOT EXISTS dyeing_entries (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_dyeing_entries_date ON dyeing_entries(entry_date DESC);
-CREATE INDEX IF NOT EXISTS idx_dyeing_entries_machine ON dyeing_entries(machine);
-CREATE INDEX IF NOT EXISTS idx_dyeing_entries_customer ON dyeing_entries(customer);
-CREATE INDEX IF NOT EXISTS idx_dyeing_entries_lab_number ON dyeing_entries(lab_number);
-
 DROP TRIGGER IF EXISTS update_dyeing_entries_updated_at ON dyeing_entries;
 CREATE TRIGGER update_dyeing_entries_updated_at BEFORE UPDATE
     ON dyeing_entries FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- Create config_options table
+-- 12. Dyeing Unit Module: Config Options
 CREATE TABLE IF NOT EXISTS config_options (
     id SERIAL PRIMARY KEY,
     config_type VARCHAR(50) NOT NULL,
@@ -198,15 +194,12 @@ CREATE TABLE IF NOT EXISTS config_options (
     UNIQUE(config_type, option_value)
 );
 
-CREATE INDEX IF NOT EXISTS idx_config_type ON config_options(config_type, is_active);
-CREATE INDEX IF NOT EXISTS idx_config_display_order ON config_options(config_type, display_order);
-
 DROP TRIGGER IF EXISTS update_config_options_updated_at ON config_options;
 CREATE TRIGGER update_config_options_updated_at BEFORE UPDATE
     ON config_options FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- Create user_management table
+-- 13. Dyeing Unit Module: User Management
 CREATE TABLE IF NOT EXISTS user_management (
     id SERIAL PRIMARY KEY,
     username VARCHAR(100) NOT NULL UNIQUE,
@@ -219,22 +212,19 @@ CREATE TABLE IF NOT EXISTS user_management (
     CONSTRAINT valid_role CHECK (role IN ('admin', 'data_entry'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_user_management_username ON user_management(username);
-CREATE INDEX IF NOT EXISTS idx_user_management_role ON user_management(role);
-CREATE INDEX IF NOT EXISTS idx_user_management_is_active ON user_management(is_active);
-
 DROP TRIGGER IF EXISTS update_user_management_updated_at ON user_management;
 CREATE TRIGGER update_user_management_updated_at BEFORE UPDATE
     ON user_management FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
 -- Insert default admin user if not exists (password: admin123)
+-- Using admin123 hashed
 INSERT INTO user_management (username, email, password, role, is_active)
-VALUES (
-    'admin',
-    'admin@dyeingunit.com',
-    '$2b$10$kgB2Y5iLyKyXSVN6a8D97.Im12DdbzmLJYWQk6RI8umunqJ7DP4/m',
-    'admin',
-    true
-)
+VALUES ('admin', 'admin@dyeingunit.com', '$2b$10$kgB2Y5iLyKyXSVN6a8D97.Im12DdbzmLJYWQk6RI8umunqJ7DP4/m', 'admin', true)
 ON CONFLICT (username) DO NOTHING;
+
+-- 14. Data Transformation: Rename RC to MLR
+UPDATE mlr_master SET mlr_code = REPLACE(mlr_code, 'RC', 'MLR') WHERE mlr_code LIKE 'RC%';
+
+-- Cleanup legacy triggers/tables if needed
+DROP TABLE IF EXISTS lab_master CASCADE;
