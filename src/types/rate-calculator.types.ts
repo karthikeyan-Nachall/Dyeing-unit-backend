@@ -3,8 +3,8 @@
  */
 export interface RateCalculatorRequest {
   customer_id: number;
-  color_name?: string;     // optional – use this OR lab_master_id
-  lab_master_id?: number;  // optional – use this OR color_name
+  color_name?: string;     // optional – use this OR mlr_id
+  mlr_id?: number;  // optional – use this OR color_name
   quantity?: number;       // in kg (optional)
   weight?: number;         // in kg (optional, used for percentage calculation)
 }
@@ -38,8 +38,8 @@ export interface StageBreakdown {
  */
 export interface RateCalculatorResponse {
   customer_id: number;
-  lab_master_id: number;
-  lab_name: string;
+  mlr_id: number;
+  mlr_code: string;
   color_name?: string;
   stages: StageBreakdown[];
   total_chemical_cost: number;

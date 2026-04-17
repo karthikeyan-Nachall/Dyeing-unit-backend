@@ -16,21 +16,21 @@ import {
   requestBody,
   response,
 } from '@loopback/rest';
-import {Order} from '../models';
-import {OrderRepository} from '../repositories';
-import {authenticate} from '@loopback/authentication';
+import { Order } from '../models';
+import { OrderRepository } from '../repositories';
+import { authenticate } from '@loopback/authentication';
 
 @authenticate('jwt')
 export class OrderController {
   constructor(
     @repository(OrderRepository)
     public orderRepository: OrderRepository,
-  ) {}
+  ) { }
 
   @post('/api/orders')
   @response(200, {
     description: 'Order model instance',
-    content: {'application/json': {schema: getModelSchemaRef(Order)}},
+    content: { 'application/json': { schema: getModelSchemaRef(Order) } },
   })
   async create(
     @requestBody({
@@ -45,13 +45,67 @@ export class OrderController {
     })
     order: Omit<Order, 'id'>,
   ): Promise<Order> {
+    if (!order.orderNo) {
+      order.orderNo = await this.generateSequence('ORD');
+    }
     return this.orderRepository.create(order);
+  }
+
+  @post('/api/orders/create-quotation')
+  @response(200, {
+    description: 'Quotation Order model instance',
+    content: { 'application/json': { schema: getModelSchemaRef(Order) } },
+  })
+  async createQuotation(
+    @requestBody({
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            additionalProperties: true
+          }
+        },
+      },
+    })
+    payload: any,
+  ): Promise<Order> {
+    console.log('--- CREATE QUOTATION PAYLOAD ---', JSON.stringify(payload, null, 2));
+    const orderData: Omit<Order, 'id'> = new Order({
+      customerId: payload.customerId,
+      colorMasterIds: payload.colorMasterIds,
+      mlrId: payload.mlrId,
+      totalCost: payload.totalCost,
+      costBreakdown: payload.costBreakdown,
+      recipe: payload.recipe,
+      orderType: 'QUOTATION',
+      status: 'PENDING',
+      orderNo: await this.generateSequence('QUT')
+    });
+    console.log('--- CREATING ORDER DATA ---', JSON.stringify(orderData, null, 2));
+    return this.orderRepository.create(orderData);
+  }
+
+  private async generateSequence(prefix: string): Promise<string> {
+    const records = await this.orderRepository.find({
+      order: ['id DESC'],
+      limit: 100 // look at recent ones
+    });
+    // filter to match prefix
+    const prefixed = records.filter(r => r.orderNo && r.orderNo.startsWith(prefix));
+    let nextNum = 10001;
+    if (prefixed.length > 0) {
+      const match = prefixed[0].orderNo.match(new RegExp(`^${prefix}(\\d+)`));
+      if (match && match[1]) {
+        nextNum = parseInt(match[1], 10) + 1;
+      }
+    }
+    return `${prefix}${nextNum}`;
   }
 
   @get('/api/orders/count')
   @response(200, {
     description: 'Order model count',
-    content: {'application/json': {schema: CountSchema}},
+    content: { 'application/json': { schema: CountSchema } },
   })
   async count(
     @param.where(Order) where?: Where<Order>,
@@ -66,7 +120,7 @@ export class OrderController {
       'application/json': {
         schema: {
           type: 'array',
-          items: getModelSchemaRef(Order, {includeRelations: true}),
+          items: getModelSchemaRef(Order, { includeRelations: true }),
         },
       },
     },
@@ -80,13 +134,13 @@ export class OrderController {
   @patch('/api/orders')
   @response(200, {
     description: 'Order PATCH success count',
-    content: {'application/json': {schema: CountSchema}},
+    content: { 'application/json': { schema: CountSchema } },
   })
   async updateAll(
     @requestBody({
       content: {
         'application/json': {
-          schema: getModelSchemaRef(Order, {partial: true}),
+          schema: getModelSchemaRef(Order, { partial: true }),
         },
       },
     })
@@ -101,13 +155,13 @@ export class OrderController {
     description: 'Order model instance',
     content: {
       'application/json': {
-        schema: getModelSchemaRef(Order, {includeRelations: true}),
+        schema: getModelSchemaRef(Order, { includeRelations: true }),
       },
     },
   })
   async findById(
     @param.path.number('id') id: number,
-    @param.filter(Order, {exclude: 'where'}) filter?: FilterExcludingWhere<Order>,
+    @param.filter(Order, { exclude: 'where' }) filter?: FilterExcludingWhere<Order>,
   ): Promise<Order> {
     return this.orderRepository.findById(id, filter);
   }
@@ -121,7 +175,7 @@ export class OrderController {
     @requestBody({
       content: {
         'application/json': {
-          schema: getModelSchemaRef(Order, {partial: true}),
+          schema: getModelSchemaRef(Order, { partial: true }),
         },
       },
     })

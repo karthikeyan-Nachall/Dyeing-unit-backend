@@ -1,29 +1,29 @@
 import {inject, Getter} from '@loopback/core';
 import {DefaultCrudRepository, HasManyRepositoryFactory, repository} from '@loopback/repository';
 import {SfDataSource} from '../datasources';
-import {ColorMaster, ColorMasterRelations, LabMaster} from '../models';
-import {LabMasterRepository} from './lab-master.repository';
+import {ColorMaster, ColorMasterRelations, MlrMaster} from '../models';
+import {MlrMasterRepository} from './mlr-master.repository';
 
 export class ColorMasterRepository extends DefaultCrudRepository<
   ColorMaster,
   typeof ColorMaster.prototype.colorMasterId,
   ColorMasterRelations
 > {
-  public readonly labMasters: HasManyRepositoryFactory<
-    LabMaster,
+  public readonly mlrMasters: HasManyRepositoryFactory<
+    MlrMaster,
     typeof ColorMaster.prototype.colorMasterId
   >;
 
   constructor(
     @inject('datasources.sf') dataSource: SfDataSource,
-    @repository.getter('LabMasterRepository')
-    protected labMasterRepositoryGetter: Getter<LabMasterRepository>,
+    @repository.getter('MlrMasterRepository')
+    protected mlrMasterRepositoryGetter: Getter<MlrMasterRepository>,
   ) {
     super(ColorMaster, dataSource);
-    this.labMasters = this.createHasManyRepositoryFactoryFor(
-      'labMasters',
-      labMasterRepositoryGetter,
+    this.mlrMasters = this.createHasManyRepositoryFactoryFor(
+      'mlrMasters',
+      mlrMasterRepositoryGetter,
     );
-    this.registerInclusionResolver('labMasters', this.labMasters.inclusionResolver);
+    this.registerInclusionResolver('mlrMasters', this.mlrMasters.inclusionResolver);
   }
 }

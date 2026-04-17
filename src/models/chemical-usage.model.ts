@@ -1,6 +1,6 @@
 import { Entity, model, property, belongsTo } from '@loopback/repository';
 import { ProcessStageMaster } from './process-stage-master.model';
-import { LabMaster } from './lab-master.model';
+import { MlrMaster } from './mlr-master.model';
 
 @model({
   settings: {
@@ -29,15 +29,15 @@ export class ChemicalUsage extends Entity {
   stageId!: number;
 
   @belongsTo(
-    () => LabMaster,
-    { name: 'labMaster' },
+    () => MlrMaster,
+    { name: 'mlrMaster' },
     {
       type: 'number',
       required: true,
-      postgresql: { columnName: 'lab_master_id', dataType: 'integer' },
+      postgresql: { columnName: 'mlr_id', dataType: 'integer' },
     },
   )
-  labMasterId!: number;
+  mlrId!: number;
 
   @property({
     type: 'number',
@@ -77,7 +77,7 @@ export class ChemicalUsage extends Entity {
 
 export interface ChemicalUsageRelations {
   processStage?: ProcessStageMaster;
-  labMaster?: LabMaster;
+  mlrMaster?: MlrMaster;
 }
 
 

@@ -5,9 +5,9 @@ import {
   repository,
 } from '@loopback/repository';
 import {SfDataSource} from '../datasources';
-import {ChemicalUsage, ChemicalUsageRelations, ProcessStageMaster, LabMaster} from '../models';
+import {ChemicalUsage, ChemicalUsageRelations, ProcessStageMaster, MlrMaster} from '../models';
 import {ProcessStageMasterRepository} from './process-stage-master.repository';
-import {LabMasterRepository} from './lab-master.repository';
+import {MlrMasterRepository} from './mlr-master.repository';
 
 export class ChemicalUsageRepository extends DefaultCrudRepository<
   ChemicalUsage,
@@ -19,8 +19,8 @@ export class ChemicalUsageRepository extends DefaultCrudRepository<
     typeof ChemicalUsage.prototype.usageId
   >;
 
-  public readonly labMaster: BelongsToAccessor<
-    LabMaster,
+  public readonly mlrMaster: BelongsToAccessor<
+    MlrMaster,
     typeof ChemicalUsage.prototype.usageId
   >;
 
@@ -28,8 +28,8 @@ export class ChemicalUsageRepository extends DefaultCrudRepository<
     @inject('datasources.sf') dataSource: SfDataSource,
     @repository.getter('ProcessStageMasterRepository')
     protected processStageMasterRepositoryGetter: Getter<ProcessStageMasterRepository>,
-    @repository.getter('LabMasterRepository')
-    protected labMasterRepositoryGetter: Getter<LabMasterRepository>,
+    @repository.getter('MlrMasterRepository')
+    protected mlrMasterRepositoryGetter: Getter<MlrMasterRepository>,
   ) {
     super(ChemicalUsage, dataSource);
     this.processStage = this.createBelongsToAccessorFor(
@@ -38,10 +38,10 @@ export class ChemicalUsageRepository extends DefaultCrudRepository<
     );
     this.registerInclusionResolver('processStage', this.processStage.inclusionResolver);
 
-    this.labMaster = this.createBelongsToAccessorFor(
-      'labMaster',
-      labMasterRepositoryGetter,
+    this.mlrMaster = this.createBelongsToAccessorFor(
+      'mlrMaster',
+      mlrMasterRepositoryGetter,
     );
-    this.registerInclusionResolver('labMaster', this.labMaster.inclusionResolver);
+    this.registerInclusionResolver('mlrMaster', this.mlrMaster.inclusionResolver);
   }
 }

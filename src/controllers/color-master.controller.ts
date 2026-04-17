@@ -70,9 +70,9 @@ export class ColorMasterController {
   @del('/api/color-masters/{id}')
   @response(204, {description: 'Success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
-    const labs = await this.colorMasterRepository.labMasters(id).find();
-    if (labs && labs.length > 0) {
-      throw new HttpErrors.Conflict('Cannot delete ColorMaster because it has associated LabMasters.');
+    const mlrRecords = await this.colorMasterRepository.mlrMasters(id).find();
+    if (mlrRecords && mlrRecords.length > 0) {
+      throw new HttpErrors.Conflict('Cannot delete ColorMaster because it has associated MlrMasters.');
     }
     await this.colorMasterRepository.deleteById(id);
   }

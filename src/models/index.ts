@@ -3,7 +3,7 @@ export * from './chemical-master.model';
 export * from './dye-master.model';
 export * from './brand-master.model';
 export * from './color-master.model';
-export * from './lab-master.model';
+export * from './mlr-master.model';
 export * from './process-stage-master.model';
 export * from './chemical-usage.model';
 export * from './order.model';

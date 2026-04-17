@@ -40,7 +40,7 @@ export class ChemicalUsageController {
     }
 
     // Strip any accidentally nested relationship objects — only store the foreign keys
-    const {processStage, labMaster, ...cleanUsage} = usage as any;
+    const {processStage, mlrMaster, ...cleanUsage} = usage as any;
 
     if (
       cleanUsage.remarks !== undefined &&

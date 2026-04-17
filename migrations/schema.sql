@@ -59,14 +59,16 @@ CREATE TABLE IF NOT EXISTS color_master (
     is_active       BOOLEAN DEFAULT TRUE
 );
 
--- 6. Lab Master  (FK → color_master)
-CREATE TABLE IF NOT EXISTS lab_master (
-    lab_master_id   SERIAL PRIMARY KEY,
-    lab_name        VARCHAR(255) NOT NULL,
-    lab_code        VARCHAR(100),
-    description     TEXT,
-    is_active       BOOLEAN DEFAULT TRUE,
-    color_master_id INTEGER REFERENCES color_master(color_master_id)
+-- 6. MLR Master (FK → color_master)
+CREATE TABLE IF NOT EXISTS mlr_master (
+    id SERIAL PRIMARY KEY,
+    mlr_code VARCHAR(100) UNIQUE NOT NULL,
+    mlr_name VARCHAR(255) NOT NULL,
+    color_master_id INTEGER NOT NULL REFERENCES color_master(color_master_id),
+    version INTEGER DEFAULT 1,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 7. Orders ("order" is quoted — reserved word in SQL; matches LoopBack public.order)
@@ -74,36 +76,37 @@ CREATE TABLE IF NOT EXISTS public."order" (
     id                 SERIAL PRIMARY KEY,
     customer_id        INTEGER NOT NULL REFERENCES customer_master(customer_id),
     order_no           VARCHAR(100) NOT NULL,
-    lab_master_id      INTEGER NOT NULL REFERENCES lab_master(lab_master_id),
+    mlr_id             INTEGER REFERENCES mlr_master(id),
     color_master_ids   JSONB DEFAULT '[]'::jsonb,
     cust_dc_no         VARCHAR(100),
     fabric_type        VARCHAR(100),
     quantity           NUMERIC,
     weight             NUMERIC,
-    status             VARCHAR(50) DEFAULT 'CREATED',
+    status             VARCHAR(50) DEFAULT 'PENDING',
+    order_type         VARCHAR(50) DEFAULT 'ORDER',
     created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 ALTER TABLE public."order" ADD COLUMN IF NOT EXISTS color_master_ids JSONB DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_order_customer ON public."order"(customer_id);
-CREATE INDEX IF NOT EXISTS idx_order_lab ON public."order"(lab_master_id);
+CREATE INDEX IF NOT EXISTS idx_order_mlr ON public."order"(mlr_id);
 CREATE INDEX IF NOT EXISTS idx_order_no ON public."order"(order_no);
 
--- 8. Process Stage Master  (FK → lab_master)
+-- 8. Process Stage Master
 CREATE TABLE IF NOT EXISTS process_stage_master (
     stage_id       SERIAL PRIMARY KEY,
-    lab_master_id  INTEGER NOT NULL REFERENCES lab_master(lab_master_id),
+    mlr_id         INTEGER REFERENCES mlr_master(id),
     stage_name     VARCHAR(255) NOT NULL,
     stage_order    INTEGER NOT NULL,
     description    TEXT
 );
 
--- 9. Chemical Usage  (matches ChemicalUsage model: stage + lab + optional chemical/dye)
+-- 9. Chemical Usage
 CREATE TABLE IF NOT EXISTS chemical_usage (
     usage_id      SERIAL PRIMARY KEY,
     stage_id      INTEGER NOT NULL REFERENCES process_stage_master(stage_id),
-    lab_master_id INTEGER NOT NULL REFERENCES lab_master(lab_master_id),
+    mlr_id        INTEGER NOT NULL REFERENCES mlr_master(id),
     chemical_id   INTEGER REFERENCES chemical_master(chemical_id),
     dye_id        INTEGER REFERENCES dye_master(dye_id),
     percentage    NUMERIC(10, 4) NOT NULL,
@@ -114,23 +117,27 @@ CREATE TABLE IF NOT EXISTS chemical_usage (
     )
 );
 
--- Legacy: add columns if table predates LoopBack model
-ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS lab_master_id INTEGER REFERENCES lab_master(lab_master_id);
+-- Legacy: add columns if table predates current schema
+ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS mlr_id INTEGER REFERENCES mlr_master(id);
+ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS stage_name VARCHAR(255);
+ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS stage_order INTEGER;
+ALTER TABLE process_stage_master ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS mlr_id INTEGER REFERENCES mlr_master(id);
 ALTER TABLE chemical_usage ADD COLUMN IF NOT EXISTS quantity NUMERIC;
 UPDATE chemical_usage cu
-SET lab_master_id = psm.lab_master_id
+SET mlr_id = psm.mlr_id
 FROM process_stage_master psm
 WHERE cu.stage_id = psm.stage_id
-  AND cu.lab_master_id IS NULL;
-ALTER TABLE chemical_usage ALTER COLUMN lab_master_id SET NOT NULL;
+  AND cu.mlr_id IS NULL;
 
 -- ============================================================
 --  Indexes for performance
 -- ============================================================
-CREATE INDEX IF NOT EXISTS idx_lab_master_color ON lab_master(color_master_id);
-CREATE INDEX IF NOT EXISTS idx_process_stage_lab ON process_stage_master(lab_master_id, stage_order);
+CREATE INDEX IF NOT EXISTS idx_mlr_master_color ON mlr_master(color_master_id);
+CREATE INDEX IF NOT EXISTS idx_mlr_master_code ON mlr_master(mlr_code);
+CREATE INDEX IF NOT EXISTS idx_process_stage_mlr ON process_stage_master(mlr_id, stage_order);
 CREATE INDEX IF NOT EXISTS idx_chemical_usage_stage ON chemical_usage(stage_id);
-CREATE INDEX IF NOT EXISTS idx_chemical_usage_lab ON chemical_usage(lab_master_id);
+CREATE INDEX IF NOT EXISTS idx_chemical_usage_mlr ON chemical_usage(mlr_id);
 CREATE INDEX IF NOT EXISTS idx_color_master_name ON color_master(LOWER(color_name));
 CREATE INDEX IF NOT EXISTS idx_chemical_master_brand ON chemical_master(brand_id);
 CREATE INDEX IF NOT EXISTS idx_dye_master_brand ON dye_master(brand_id);

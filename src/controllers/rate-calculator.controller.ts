@@ -11,7 +11,7 @@ import {authenticate} from '@loopback/authentication';
  * POST /rate-calculator
  *
  * Calculates chemical and dye costs for a dyeing job based on
- * either a color_name or lab_master_id.
+ * either a color_name or mlr_id.
  */
 @authenticate('jwt')
 export class RateCalculatorController {
@@ -29,8 +29,8 @@ export class RateCalculatorController {
           type: 'object',
           properties: {
             customer_id: {type: 'number'},
-            lab_master_id: {type: 'number'},
-            lab_name: {type: 'string'},
+            mlr_id: {type: 'number'},
+            mlr_code: {type: 'string'},
             color_name: {type: 'string'},
             stages: {
               type: 'array',
@@ -84,12 +84,12 @@ export class RateCalculatorController {
               },
               color_name: {
                 type: 'string',
-                description: 'Color name (provide this OR lab_master_id)',
+                description: 'Color name (provide this OR mlr_id)',
                 example: 'BARELY BLUE',
               },
-              lab_master_id: {
+              mlr_id: {
                 type: 'number',
-                description: 'Lab master ID (provide this OR color_name)',
+                description: 'MLR ID (provide this OR color_name)',
                 example: 1,
               },
               quantity: {
@@ -108,11 +108,11 @@ export class RateCalculatorController {
       },
     })
     requestPayload: RateCalculatorRequest,
-  ): Promise<RateCalculatorResponse> {
-    // Validate that at least one of color_name or lab_master_id is provided
-    if (!requestPayload.color_name && requestPayload.lab_master_id == null) {
+  ): Promise<RateCalculatorResponse | any> {
+    // Validate that at least one of color_name or mlr_id is provided
+    if (!requestPayload.color_name && (requestPayload as any).mlr_id == null) {
       throw new HttpErrors.BadRequest(
-        'Either color_name or lab_master_id must be provided.',
+        'Either color_name or mlr_id must be provided.',
       );
     }
 

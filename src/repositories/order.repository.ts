@@ -5,9 +5,9 @@ import {
   BelongsToAccessor,
 } from '@loopback/repository';
 import {SfDataSource} from '../datasources';
-import {Order, OrderRelations, CustomerMaster, LabMaster} from '../models';
+import {Order, OrderRelations, CustomerMaster, MlrMaster} from '../models';
 import {CustomerMasterRepository} from './customer-master.repository';
-import {LabMasterRepository} from './lab-master.repository';
+import {MlrMasterRepository} from './mlr-master.repository';
 
 export class OrderRepository extends DefaultCrudRepository<
   Order,
@@ -19,8 +19,8 @@ export class OrderRepository extends DefaultCrudRepository<
     typeof Order.prototype.id
   >;
 
-  public readonly labMaster: BelongsToAccessor<
-    LabMaster,
+  public readonly mlrMaster: BelongsToAccessor<
+    MlrMaster,
     typeof Order.prototype.id
   >;
 
@@ -28,8 +28,8 @@ export class OrderRepository extends DefaultCrudRepository<
     @inject('datasources.sf') dataSource: SfDataSource,
     @repository.getter('CustomerMasterRepository')
     protected customerMasterRepositoryGetter: Getter<CustomerMasterRepository>,
-    @repository.getter('LabMasterRepository')
-    protected labMasterRepositoryGetter: Getter<LabMasterRepository>,
+    @repository.getter('MlrMasterRepository')
+    protected mlrMasterRepositoryGetter: Getter<MlrMasterRepository>,
   ) {
     super(Order, dataSource);
 
@@ -39,10 +39,10 @@ export class OrderRepository extends DefaultCrudRepository<
     );
     this.registerInclusionResolver('customer', this.customer.inclusionResolver);
 
-    this.labMaster = this.createBelongsToAccessorFor(
-      'labMaster',
-      labMasterRepositoryGetter,
+    this.mlrMaster = this.createBelongsToAccessorFor(
+      'mlrMaster',
+      mlrMasterRepositoryGetter,
     );
-    this.registerInclusionResolver('labMaster', this.labMaster.inclusionResolver);
+    this.registerInclusionResolver('mlrMaster', this.mlrMaster.inclusionResolver);
   }
 }

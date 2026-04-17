@@ -3,7 +3,7 @@ export * from './chemical-master.repository';
 export * from './dye-master.repository';
 export * from './brand-master.repository';
 export * from './color-master.repository';
-export * from './lab-master.repository';
+export * from './mlr-master.repository';
 export * from './process-stage-master.repository';
 export * from './chemical-usage.repository';
 export * from './order.repository';

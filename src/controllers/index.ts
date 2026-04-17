@@ -4,7 +4,7 @@ export * from './chemical-master.controller';
 export * from './dye-master.controller';
 export * from './brand-master.controller';
 export * from './color-master.controller';
-export * from './lab-master.controller';
+export * from './mlr-master.controller';
 export * from './process-stage-master.controller';
 export * from './chemical-usage.controller';
 export * from './order.controller';

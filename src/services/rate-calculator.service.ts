@@ -2,7 +2,7 @@ import { injectable, BindingScope } from '@loopback/core';
 import { repository } from '@loopback/repository';
 import {
   ColorMasterRepository,
-  LabMasterRepository,
+  MlrMasterRepository,
   ProcessStageMasterRepository,
   ChemicalUsageRepository,
   ChemicalMasterRepository,
@@ -21,8 +21,8 @@ export class RateCalculatorService {
     @repository(ColorMasterRepository)
     private colorMasterRepo: ColorMasterRepository,
 
-    @repository(LabMasterRepository)
-    private labMasterRepo: LabMasterRepository,
+    @repository(MlrMasterRepository)
+    private mlrMasterRepo: MlrMasterRepository,
 
     @repository(ProcessStageMasterRepository)
     private processStageRepo: ProcessStageMasterRepository,
@@ -42,15 +42,15 @@ export class RateCalculatorService {
    * compute costs, return structured response.
    */
   async calculate(request: RateCalculatorRequest): Promise<RateCalculatorResponse> {
-    const { customer_id, color_name, lab_master_id, weight = 1 } = request;
+    const { customer_id, color_name, mlr_id, weight = 1 } = request as any;
 
-    // ─── Step 1: Resolve lab_master_id ───────────────────────────────────────
-    let resolvedLabId: number;
+    // ─── Step 1: Resolve mlr_id ───────────────────────────────────────
+    let resolvedMlrId: number;
     let resolvedColorName: string | undefined;
 
-    if (lab_master_id != null) {
-      // Use provided lab_master_id directly
-      resolvedLabId = lab_master_id;
+    if (mlr_id != null) {
+      // Use provided mlr_id directly
+      resolvedMlrId = mlr_id;
     } else if (color_name) {
       // Find color by name (case-insensitive)
       const [colorRecord] = await this.colorMasterRepo.find({
@@ -62,37 +62,41 @@ export class RateCalculatorService {
         throw new Error(`Color "${color_name}" not found in ColorMaster.`);
       }
 
-      // Find lab mapped to this color
-      const [labRecord] = await this.labMasterRepo.find({
+      // Find testing matched to color? We could enforce unique color to MLR.
+      // But the spec says 'choose color -> auto gen MLR'.
+      const [mlrRecord] = await this.mlrMasterRepo.find({
         where: { colorMasterId: colorRecord.colorMasterId } as object,
         limit: 1,
+        order: ['id DESC']
       });
 
-      if (!labRecord) {
+      if (!mlrRecord) {
         throw new Error(
-          `No LabMaster entry mapped to color "${color_name}" (color_master_id=${colorRecord.colorMasterId}).`,
+          `No MlrMaster entry mapped to color "${color_name}" (color_master_id=${colorRecord.colorMasterId}).`,
         );
       }
 
-      resolvedLabId = labRecord.labMasterId!;
+      resolvedMlrId = mlrRecord.id!;
       resolvedColorName = colorRecord.colorName;
     } else {
-      throw new Error('Either color_name or lab_master_id must be provided.');
+      throw new Error('Either color_name or mlr_id must be provided.');
     }
 
     // Fetch lab details for response metadata
-    const labRecord = await this.labMasterRepo.findById(resolvedLabId);
-    if (!labRecord) {
-      throw new Error(`LabMaster with id=${resolvedLabId} not found.`);
+    const mlrRecord = await this.mlrMasterRepo.findById(resolvedMlrId);
+    if (!mlrRecord) {
+      throw new Error(`MlrMaster with id=${resolvedMlrId} not found.`);
     }
 
     // ─── Step 2: Fetch chemical usages for the given lab ─────────────
+    console.log(`RateCalculator: Fetching usages for MLR ID: ${resolvedMlrId}`);
     const allUsageRows = await this.chemicalUsageRepo.find({
-      where: { labMasterId: resolvedLabId } as object,
+      where: { mlrId: Number(resolvedMlrId) } as object,
     });
+    console.log(`RateCalculator: Found ${allUsageRows.length} usage rows for MLR ID ${resolvedMlrId}`);
 
     // Extract unique stage IDs from the usage rows
-    const uniqueStageIds = [...new Set(allUsageRows.map(u => u.stageId))];
+    const uniqueStageIds = [...new Set(allUsageRows.map(u => Number(u.stageId)))];
 
     // ─── Step 3: Fetch process stages ─────────────
     const stages = uniqueStageIds.length > 0 
@@ -229,8 +233,8 @@ export class RateCalculatorService {
     // ─── Step 7: Final response ───────────────────────────────────────────────
     return {
       customer_id,
-      lab_master_id: resolvedLabId,
-      lab_name: labRecord.labName,
+      mlr_id: resolvedMlrId,
+      mlr_code: mlrRecord.mlrCode,
       color_name: resolvedColorName,
       stages: stageBreakdowns,
       total_chemical_cost: this.round2(totalChemicalCost),

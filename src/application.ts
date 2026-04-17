@@ -18,7 +18,7 @@ import {
   TokenServiceBindings,
 } from '@loopback/authentication-jwt';
 import { BrandMasterRepository } from './repositories/brand-master.repository';
-import { LabMasterRepository } from './repositories/lab-master.repository';
+import { MlrMasterRepository } from './repositories/mlr-master.repository';
 import { OrderRepository } from './repositories/order.repository';
 import { ProcessStageMasterRepository } from './repositories/process-stage-master.repository';
 import { ChemicalMasterRepository } from './repositories/chemical-master.repository';
@@ -27,7 +27,7 @@ import { CustomerMasterRepository } from './repositories/customer-master.reposit
 import { ChemicalUsageRepository } from './repositories/chemical-usage.repository';
 import { ColorMasterRepository } from './repositories/color-master.repository';
 import {BrandMasterController} from './controllers/brand-master.controller';
-import {LabMasterController} from './controllers/lab-master.controller';
+import {MlrMasterController} from './controllers/mlr-master.controller';
 import {OrderController} from './controllers/order.controller';
 import {ProcessStageMasterController} from './controllers/process-stage-master.controller';
 import {ChemicalMasterController} from './controllers/chemical-master.controller';
@@ -53,7 +53,7 @@ export class RateCalculatorApiApplication extends BootMixin(
 
     this.dataSource(SfDataSource);
     this.repository(BrandMasterRepository);
-    this.repository(LabMasterRepository);
+    this.repository(MlrMasterRepository);
     this.repository(OrderRepository);
     this.repository(ProcessStageMasterRepository);
     this.repository(ChemicalMasterRepository);
@@ -63,7 +63,7 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.repository(ColorMasterRepository);
 
     this.controller(BrandMasterController);
-    this.controller(LabMasterController);
+    this.controller(MlrMasterController);
     this.controller(OrderController);
     this.controller(ProcessStageMasterController);
     this.controller(ChemicalMasterController);

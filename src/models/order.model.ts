@@ -1,6 +1,6 @@
 import {Entity, model, property, belongsTo} from '@loopback/repository';
 import {CustomerMaster} from './customer-master.model';
-import {LabMaster} from './lab-master.model';
+import {MlrMaster} from './mlr-master.model';
 
 @model({
   settings: {
@@ -26,25 +26,25 @@ export class Order extends Entity {
       postgresql: {columnName: 'customer_id', dataType: 'integer'},
     },
   )
-  customerId: number;
+  customerId!: number;
 
   @property({
     type: 'string',
     required: true,
     postgresql: {columnName: 'order_no', dataType: 'varchar', dataLength: 100},
   })
-  orderNo: string;
+  orderNo!: string;
 
   @belongsTo(
-    () => LabMaster,
-    {name: 'labMaster'},
+    () => MlrMaster,
+    {name: 'mlrMaster'},
     {
       type: 'number',
-      required: true,
-      postgresql: {columnName: 'lab_master_id', dataType: 'integer'},
+      required: false,
+      postgresql: {columnName: 'mlr_id', dataType: 'integer'},
     },
   )
-  labMasterId: number;
+  mlrId?: number;
 
   /** All colors covered by this order (JSON array of color_master PKs in PostgreSQL). */
   @property({
@@ -81,10 +81,40 @@ export class Order extends Entity {
 
   @property({
     type: 'string',
-    default: 'CREATED',
+    default: 'PENDING',
     postgresql: {columnName: 'status', dataType: 'varchar', dataLength: 50},
   })
   status?: string;
+
+  @property({
+    type: 'string',
+    default: 'ORDER',
+    postgresql: {columnName: 'order_type', dataType: 'varchar', dataLength: 50},
+  })
+  orderType?: string;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'total_cost', dataType: 'numeric'},
+  })
+  totalCost?: number;
+
+  /** Calculated cost breakdown per stage (JSON array). */
+  @property({
+    type: 'array',
+    itemType: 'object',
+    postgresql: {columnName: 'cost_breakdown', dataType: 'jsonb'},
+  })
+  costBreakdown?: object[];
+
+  /** Full detailed recipe (JSON array of stages and items). */
+  @property({
+    type: 'array',
+    itemType: 'object',
+    postgresql: {columnName: 'recipe', dataType: 'jsonb'},
+  })
+  recipe?: object[];
+
 
   @property({
     type: 'date',
@@ -100,7 +130,7 @@ export class Order extends Entity {
 
 export interface OrderRelations {
   customer?: CustomerMaster;
-  labMaster?: LabMaster;
+  mlrMaster?: MlrMaster;
 }
 
 export type OrderWithRelations = Order & OrderRelations;

@@ -1,5 +1,6 @@
-import {Entity, model, property, hasMany} from '@loopback/repository';
+import {Entity, model, property, hasMany, belongsTo} from '@loopback/repository';
 import {ChemicalUsage} from './chemical-usage.model';
+import {MlrMaster} from './mlr-master.model';
 
 @model({
   settings: {
@@ -23,11 +24,29 @@ export class ProcessStageMaster extends Entity {
   })
   stageName!: string;
 
+  @belongsTo(
+    () => MlrMaster,
+    {name: 'mlrMaster'},
+    {
+      type: 'number',
+      required: false,
+      postgresql: {columnName: 'mlr_id', dataType: 'integer'},
+    },
+  )
+  mlrId?: number;
+
   @property({
     type: 'string',
     postgresql: {columnName: 'description', dataType: 'text'},
   })
   description?: string;
+
+  @property({
+    type: 'number',
+    required: true,
+    postgresql: {columnName: 'stage_order', dataType: 'integer'},
+  })
+  stageOrder!: number;
 
   @hasMany(() => ChemicalUsage, {keyTo: 'stageId'})
   chemicalUsages?: ChemicalUsage[];
@@ -39,5 +58,6 @@ export class ProcessStageMaster extends Entity {
 
 export interface ProcessStageMasterRelations {
   chemicalUsages?: ChemicalUsage[];
+  mlrMaster?: MlrMaster;
 }
 export type ProcessStageMasterWithRelations = ProcessStageMaster & ProcessStageMasterRelations;

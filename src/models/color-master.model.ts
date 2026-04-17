@@ -1,5 +1,5 @@
 import {Entity, model, property, hasMany} from '@loopback/repository';
-import {LabMaster} from './lab-master.model';
+import {MlrMaster} from './mlr-master.model';
 
 @model({
   settings: {
@@ -42,8 +42,8 @@ export class ColorMaster extends Entity {
   })
   isActive?: boolean;
 
-  @hasMany(() => LabMaster, {keyTo: 'colorMasterId'})
-  labMasters?: LabMaster[];
+  @hasMany(() => MlrMaster, {keyTo: 'colorMasterId'})
+  mlrMasters?: MlrMaster[];
 
   constructor(data?: Partial<ColorMaster>) {
     super(data);
