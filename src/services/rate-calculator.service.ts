@@ -190,7 +190,7 @@ export class RateCalculatorService {
         if (usage.quantity && Number(usage.quantity) > 0) {
           quantity = this.round2(Number(usage.quantity));
         } else {
-          quantity = this.round2((percentage * weight) / 100);
+          quantity = 0;
         }
 
         const rate = this.round2(baseRate);
