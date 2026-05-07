@@ -16,7 +16,7 @@ async function sendDailyReport() {
     console.log('📤 Sending daily report...');
     console.log(`📱 To: ${PHONE_NUMBER}`);
     console.log(`🌐 API URL: ${API_URL}`);
-
+  
     const response = await axios.post(`${API_URL}/api/reports/daily/whatsapp`, {
       phoneNumber: PHONE_NUMBER
     });

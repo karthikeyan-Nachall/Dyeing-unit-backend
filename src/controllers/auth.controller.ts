@@ -54,6 +54,8 @@ export class AuthController {
     const userProfile = this.userService.convertToUserProfile(user);
     const token = await this.jwtService.generateToken(userProfile);
 
+    const permissions = await this.userService.getRolePermissions(user.role || '');
+
     return {
       success: true,
       data: {
@@ -62,6 +64,7 @@ export class AuthController {
           username: user.username,
           email: user.email,
           role: user.role,
+          permissions,
           createdAt: user.createdAt,
         },
         token,
@@ -93,6 +96,8 @@ export class AuthController {
     if (!user) {
       throw new HttpErrors.NotFound('User not found');
     }
+    const permissions = await this.userService.getRolePermissions(user.role || '');
+
     return {
       success: true,
       data: {
@@ -100,6 +105,7 @@ export class AuthController {
         username: user.username,
         email: user.email,
         role: user.role,
+        permissions,
         createdAt: user.createdAt,
       },
     };

@@ -55,12 +55,22 @@ router.post('/', async (req, res) => {
       });
     }
 
-    // Validate role
-    if (role && !['admin', 'data_entry'].includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid role. Must be "admin" or "data_entry"'
-      });
+    // Validate role against database
+    if (role) {
+      const roleCheck = await pool.query(
+        'SELECT name FROM roles WHERE LOWER(name) = LOWER($1)',
+        [role]
+      );
+      
+      if (roleCheck.rows.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid role "${role}". Please select a valid role from the system.`
+        });
+      }
+      
+      // Use the exact case from the database if desired, 
+      // but here we just ensure it exists.
     }
 
     // Check if username already exists
@@ -133,12 +143,19 @@ router.put('/:id', async (req, res) => {
       });
     }
 
-    // Validate role if provided
-    if (role && !['admin', 'data_entry'].includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid role. Must be "admin" or "data_entry"'
-      });
+    // Validate role if provided against database
+    if (role) {
+      const roleCheck = await pool.query(
+        'SELECT name FROM roles WHERE LOWER(name) = LOWER($1)',
+        [role]
+      );
+      
+      if (roleCheck.rows.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid role "${role}". Please select a valid role from the system.`
+        });
+      }
     }
 
     // Check if username is being changed and if it already exists
@@ -246,10 +263,10 @@ router.delete('/:id', async (req, res) => {
       });
     }
 
-    // Check if this is the last admin
-    if (existingUser.rows[0].role === 'admin') {
+    // Check if this is an admin user (case-insensitive)
+    if (existingUser.rows[0].role && existingUser.rows[0].role.toLowerCase() === 'admin') {
       const adminCount = await pool.query(
-        'SELECT COUNT(*) as count FROM user_management WHERE role = $1 AND is_active = true',
+        'SELECT COUNT(*) as count FROM user_management WHERE LOWER(role) = $1 AND is_active = true',
         ['admin']
       );
 

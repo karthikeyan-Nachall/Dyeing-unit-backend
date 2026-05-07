@@ -10,3 +10,13 @@ export * from './order.repository';
 export * from './dyeing-entry.repository';
 export * from './config-option.repository';
 export * from './user-management.repository';
+export * from './enquiry.repository';
+export * from './fabric-master.repository';
+export * from './light-source-master.repository';
+export * from './permission.repository';
+export * from './role.repository';
+export * from './role-permission.repository';
+export * from './enquiry-item.repository';
+
+export * from './process-route.repository';
+export * from './finish-route.repository';

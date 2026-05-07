@@ -16,3 +16,8 @@ export * from './dyeing-entries.controller';
 export * from './reports.controller';
 export * from './user-management.controller';
 export * from './health.controller';
+export * from './fabric-master.controller';
+export * from './light-source-master.controller';
+export * from './rbac.controller';
+export * from './process-route.controller';
+export * from './finish-route.controller';

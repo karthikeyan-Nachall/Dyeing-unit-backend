@@ -2,13 +2,16 @@ import {UserService} from '@loopback/authentication';
 import {repository} from '@loopback/repository';
 import {HttpErrors} from '@loopback/rest';
 import {UserProfile, securityId} from '@loopback/security';
-import {UserManagementRepository} from '../repositories';
+import {UserManagementRepository, RoleRepository, PermissionRepository, RolePermissionRepository} from '../repositories';
 import {UserManagement} from '../models';
 import {compare, hash} from 'bcrypt';
 
 export class CustomUserService {
   constructor(
     @repository(UserManagementRepository) public userRepository: UserManagementRepository,
+    @repository(RoleRepository) public roleRepository: RoleRepository,
+    @repository(PermissionRepository) public permissionRepository: PermissionRepository,
+    @repository(RolePermissionRepository) public rolePermissionRepository: RolePermissionRepository,
   ) {}
 
   async verifyCredentials(credentials: any): Promise<UserManagement> {
@@ -54,5 +57,31 @@ export class CustomUserService {
       email: user.email,
       role: user.role,
     };
+  }
+
+  async getRolePermissions(roleName: string): Promise<Record<string, Record<string, boolean>>> {
+    // 1. Find the role
+    const role = await this.roleRepository.findOne({where: {name: roleName}});
+    if (!role) return {};
+
+    // 2. Get permissions assigned to this role
+    const rolePermissions = await this.rolePermissionRepository.find({
+      where: {roleId: role.id},
+    });
+    const assignedPermissionIds = new Set(rolePermissions.map(rp => rp.permissionId));
+
+    // 3. Get all available permissions to build the full map
+    const allPermissions = await this.permissionRepository.find();
+
+    // 4. Group by module
+    const permissionsMap: Record<string, Record<string, boolean>> = {};
+    for (const perm of allPermissions) {
+      if (!permissionsMap[perm.moduleName]) {
+        permissionsMap[perm.moduleName] = {};
+      }
+      permissionsMap[perm.moduleName][perm.permissionType] = assignedPermissionIds.has(perm.id!);
+    }
+
+    return permissionsMap;
   }
 }

@@ -36,6 +36,13 @@ export class CustomerMaster extends Entity {
 
   @property({
     type: 'string',
+    postgresql: {columnName: 'alt_phone', dataType: 'varchar', dataLength: 50},
+  })
+  altPhone?: string;
+
+  @property({
+    type: 'string',
+    required: true,
     postgresql: {columnName: 'email', dataType: 'varchar', dataLength: 255},
   })
   email?: string;

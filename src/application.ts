@@ -26,6 +26,11 @@ import { DyeMasterRepository } from './repositories/dye-master.repository';
 import { CustomerMasterRepository } from './repositories/customer-master.repository';
 import { ChemicalUsageRepository } from './repositories/chemical-usage.repository';
 import { ColorMasterRepository } from './repositories/color-master.repository';
+import { FabricMasterRepository } from './repositories/fabric-master.repository';
+import { LightSourceMasterRepository } from './repositories/light-source-master.repository';
+import { RoleRepository } from './repositories/role.repository';
+import { PermissionRepository } from './repositories/permission.repository';
+import { RolePermissionRepository } from './repositories/role-permission.repository';
 import {BrandMasterController} from './controllers/brand-master.controller';
 import {MlrMasterController} from './controllers/mlr-master.controller';
 import {OrderController} from './controllers/order.controller';
@@ -34,7 +39,9 @@ import {ChemicalMasterController} from './controllers/chemical-master.controller
 import {DyeMasterController} from './controllers/dye-master.controller';
 import {CustomerMasterController} from './controllers/customer-master.controller';
 import {ChemicalUsageController} from './controllers/chemical-usage.controller';
- 
+import {FabricMasterController} from './controllers/fabric-master.controller';
+import {LightSourceMasterController} from './controllers/light-source-master.controller';
+import {RbacController} from './controllers/rbac.controller';
 import {HealthService} from './services/health.service';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -61,6 +68,11 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.repository(CustomerMasterRepository);
     this.repository(ChemicalUsageRepository);
     this.repository(ColorMasterRepository);
+    this.repository(FabricMasterRepository);
+    this.repository(LightSourceMasterRepository);
+    this.repository(RoleRepository);
+    this.repository(PermissionRepository);
+    this.repository(RolePermissionRepository);
 
     this.controller(BrandMasterController);
     this.controller(MlrMasterController);
@@ -70,6 +82,9 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.controller(DyeMasterController);
     this.controller(CustomerMasterController);
     this.controller(ChemicalUsageController);
+    this.controller(FabricMasterController);
+    this.controller(LightSourceMasterController);
+    this.controller(RbacController);
 
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));

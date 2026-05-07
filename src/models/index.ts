@@ -10,3 +10,13 @@ export * from './order.model';
 export * from './dyeing-entry.model';
 export * from './config-option.model';
 export * from './user-management.model';
+export * from './enquiry.model';
+export * from './fabric-master.model';
+export * from './light-source-master.model';
+export * from './permission.model';
+export * from './role.model';
+export * from './role-permission.model';
+export * from './process-route.model';
+export * from './enquiry-item.model';
+export * from './finish-route.model';
+

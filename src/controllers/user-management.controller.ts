@@ -7,7 +7,7 @@ import {
   del,
   requestBody,
 } from '@loopback/rest';
-import {UserManagementRepository} from '../repositories';
+import {UserManagementRepository, RoleRepository, PermissionRepository, RolePermissionRepository} from '../repositories';
 import {authenticate} from '@loopback/authentication';
 import {hash} from 'bcrypt';
 import {inject} from '@loopback/core';
@@ -18,6 +18,12 @@ export class UserManagementController {
   constructor(
     @repository(UserManagementRepository)
     public userRepository: UserManagementRepository,
+    @repository(RoleRepository)
+    public roleRepository: RoleRepository,
+    @repository(PermissionRepository)
+    public permissionRepository: PermissionRepository,
+    @repository(RolePermissionRepository)
+    public rolePermissionRepository: RolePermissionRepository,
     @inject('datasources.sf')
     public dataSource: SfDataSource,
   ) {}
@@ -69,12 +75,17 @@ export class UserManagementController {
         };
       }
 
-      if (role && !['admin', 'data_entry'].includes(role)) {
-        return {
-          success: false,
-          message: 'Invalid role. Must be "admin" or "data_entry"',
-          statusCode: 400
-        };
+      if (role) {
+        const roleExists = await this.roleRepository.findOne({
+          where: {name: role}
+        });
+        if (!roleExists) {
+          return {
+            success: false,
+            message: `Invalid role: "${role}". Role must exist in the database.`,
+            statusCode: 400
+          };
+        }
       }
 
       const existingUser = await this.userRepository.findOne({
@@ -128,8 +139,13 @@ export class UserManagementController {
         return { success: false, message: 'User not found', statusCode: 404 };
       }
 
-      if (role && !['admin', 'data_entry'].includes(role)) {
-        return { success: false, message: 'Invalid role. Must be "admin" or "data_entry"', statusCode: 400 };
+      if (role) {
+        const roleExists = await this.roleRepository.findOne({
+          where: {name: role}
+        });
+        if (!roleExists) {
+          return { success: false, message: `Invalid role: "${role}"`, statusCode: 400 };
+        }
       }
 
       if (username && username !== existingUser.username) {
@@ -174,9 +190,9 @@ export class UserManagementController {
     try {
       const existingUser = await this.userRepository.findById(id);
 
-      if (existingUser.role === 'admin') {
+      if (existingUser.role && existingUser.role.toLowerCase() === 'admin') {
         const adminCountResult = await this.dataSource.execute(
-          `SELECT COUNT(*) as count FROM user_management WHERE role = 'admin' AND is_active = true`
+          `SELECT COUNT(*) as count FROM user_management WHERE LOWER(role) = 'admin' AND is_active = true`
         );
         if (parseInt(adminCountResult[0].count) <= 1) {
           return {
@@ -201,6 +217,36 @@ export class UserManagementController {
         success: false,
         message: 'Failed to delete user',
         error: error.message
+      };
+    }
+  }
+
+  @get('/api/users/assignable')
+  async findAssignable(): Promise<any> {
+    try {
+      // Find users whose role names are associated with 'Enquiry:assign' permission
+      const query = `
+        SELECT u.* 
+        FROM user_management u
+        JOIN roles r ON LOWER(u.role) = LOWER(r.name)
+        JOIN role_permissions rp ON r.id = rp.role_id
+        JOIN permissions p ON rp.permission_id = p.id
+        WHERE p.module_name = 'Enquiry' 
+        AND p.permission_type = 'assign'
+        AND u.is_active = true
+      `;
+      
+      const result = await this.dataSource.execute(query);
+
+      return {
+        success: true,
+        data: result.map((u: any) => this.mapUserForFrontend(u)),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: 'Failed to fetch assignable users',
+        error: error.message,
       };
     }
   }
