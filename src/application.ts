@@ -31,6 +31,8 @@ import { LightSourceMasterRepository } from './repositories/light-source-master.
 import { RoleRepository } from './repositories/role.repository';
 import { PermissionRepository } from './repositories/permission.repository';
 import { RolePermissionRepository } from './repositories/role-permission.repository';
+import { DashboardSavedSmartChartRepository } from './repositories/dashboard-saved-smart-chart.repository';
+import { DashboardSavedSmartTableRepository } from './repositories/dashboard-saved-smart-table.repository';
 import {BrandMasterController} from './controllers/brand-master.controller';
 import {MlrMasterController} from './controllers/mlr-master.controller';
 import {OrderController} from './controllers/order.controller';
@@ -42,6 +44,8 @@ import {ChemicalUsageController} from './controllers/chemical-usage.controller';
 import {FabricMasterController} from './controllers/fabric-master.controller';
 import {LightSourceMasterController} from './controllers/light-source-master.controller';
 import {RbacController} from './controllers/rbac.controller';
+import {DashboardSavedSmartChartController} from './controllers/dashboard-saved-smart-chart.controller';
+import {DashboardSavedSmartTableController} from './controllers/dashboard-saved-smart-table.controller';
 import {HealthService} from './services/health.service';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -73,6 +77,8 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.repository(RoleRepository);
     this.repository(PermissionRepository);
     this.repository(RolePermissionRepository);
+    this.repository(DashboardSavedSmartChartRepository);
+    this.repository(DashboardSavedSmartTableRepository);
 
     this.controller(BrandMasterController);
     this.controller(MlrMasterController);
@@ -85,6 +91,8 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.controller(FabricMasterController);
     this.controller(LightSourceMasterController);
     this.controller(RbacController);
+    this.controller(DashboardSavedSmartChartController);
+    this.controller(DashboardSavedSmartTableController);
 
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));

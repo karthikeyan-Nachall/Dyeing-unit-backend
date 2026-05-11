@@ -19,4 +19,6 @@ export * from './role-permission.model';
 export * from './process-route.model';
 export * from './enquiry-item.model';
 export * from './finish-route.model';
+export * from './dashboard-saved-smart-chart.model';
+export * from './dashboard-saved-smart-table.model';
 

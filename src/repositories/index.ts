@@ -20,3 +20,5 @@ export * from './enquiry-item.repository';
 
 export * from './process-route.repository';
 export * from './finish-route.repository';
+export * from './dashboard-saved-smart-chart.repository';
+export * from './dashboard-saved-smart-table.repository';
