@@ -1,0 +1,1 @@
+ALTER TABLE "order" ADD COLUMN IF NOT EXISTS "enquiry_item_id" INTEGER;

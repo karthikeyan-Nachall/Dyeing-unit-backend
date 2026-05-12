@@ -81,6 +81,12 @@ export class Enquiry extends Entity {
 
   @property({
     type: 'string',
+    postgresql: {columnName: 'updated_by', dataType: 'varchar', dataLength: 255},
+  })
+  updatedBy?: string;
+
+  @property({
+    type: 'string',
     postgresql: {columnName: 'reason', dataType: 'varchar', dataLength: 255},
   })
   reason?: string;
@@ -114,6 +120,36 @@ export class Enquiry extends Entity {
     postgresql: {columnName: 'weight', dataType: 'decimal', precision: 10, scale: 2},
   })
   weight?: number;
+
+  @property({
+    type: 'string',
+    postgresql: {columnName: 'finishing_da', dataType: 'varchar', dataLength: 255},
+  })
+  finishingDA?: string;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'finishing_gsm', dataType: 'integer'},
+  })
+  finishingGSM?: number;
+
+  @property({
+    type: 'string',
+    postgresql: {columnName: 'dc_no', dataType: 'varchar', dataLength: 255},
+  })
+  dcNo?: string;
+
+  @property({
+    type: 'date',
+    postgresql: {columnName: 'dc_date', dataType: 'timestamp'},
+  })
+  dcDate?: string;
+
+  @property({
+    type: 'date',
+    postgresql: {columnName: 'expected_delivery_date', dataType: 'timestamp'},
+  })
+  expectedDeliveryDate?: string;
 
   @hasMany(() => EnquiryItem, {keyTo: 'enquiryId'})
   items: EnquiryItem[];
@@ -163,5 +199,12 @@ export class Enquiry extends Entity {
   }
 }
 
-export interface EnquiryRelations {}
+export interface EnquiryRelations {
+  customerMaster?: CustomerMaster;
+  fabric?: FabricMaster;
+  lightSource?: LightSourceMaster;
+  assignee?: UserManagement;
+  items?: EnquiryItem[];
+}
+
 export type EnquiryWithRelations = Enquiry & EnquiryRelations;

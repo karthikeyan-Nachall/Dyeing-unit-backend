@@ -20,7 +20,7 @@ export class ProcessRoute extends Entity {
     required: true,
     postgresql: {columnName: 'route_name', dataType: 'varchar', dataLength: 255},
   })
-  routeName: string;
+  routeName!: string;
 
   @property({
     type: 'string',

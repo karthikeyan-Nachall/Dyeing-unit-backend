@@ -31,8 +31,12 @@ import { LightSourceMasterRepository } from './repositories/light-source-master.
 import { RoleRepository } from './repositories/role.repository';
 import { PermissionRepository } from './repositories/permission.repository';
 import { RolePermissionRepository } from './repositories/role-permission.repository';
+<<<<<<< Updated upstream
 import { DashboardSavedSmartChartRepository } from './repositories/dashboard-saved-smart-chart.repository';
 import { DashboardSavedSmartTableRepository } from './repositories/dashboard-saved-smart-table.repository';
+=======
+import { MlrRecipeHistoryRepository } from './repositories/mlr-recipe-history.repository';
+>>>>>>> Stashed changes
 import {BrandMasterController} from './controllers/brand-master.controller';
 import {MlrMasterController} from './controllers/mlr-master.controller';
 import {OrderController} from './controllers/order.controller';
@@ -44,9 +48,17 @@ import {ChemicalUsageController} from './controllers/chemical-usage.controller';
 import {FabricMasterController} from './controllers/fabric-master.controller';
 import {LightSourceMasterController} from './controllers/light-source-master.controller';
 import {RbacController} from './controllers/rbac.controller';
+<<<<<<< Updated upstream
 import {DashboardSavedSmartChartController} from './controllers/dashboard-saved-smart-chart.controller';
 import {DashboardSavedSmartTableController} from './controllers/dashboard-saved-smart-table.controller';
+=======
+import {MlrRecipeHistoryController} from './controllers/mlr-recipe-history.controller';
+>>>>>>> Stashed changes
 import {HealthService} from './services/health.service';
+import {RateCalculatorQueueService} from './services/rate-calculator-queue.service';
+import {QuotationQueueService} from './services/quotation-queue.service';
+import {QuotationWorkflowService} from './services/quotation-workflow.service';
+import {DeliveryStatusService} from './services/delivery-status.service';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -77,8 +89,12 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.repository(RoleRepository);
     this.repository(PermissionRepository);
     this.repository(RolePermissionRepository);
+<<<<<<< Updated upstream
     this.repository(DashboardSavedSmartChartRepository);
     this.repository(DashboardSavedSmartTableRepository);
+=======
+    this.repository(MlrRecipeHistoryRepository);
+>>>>>>> Stashed changes
 
     this.controller(BrandMasterController);
     this.controller(MlrMasterController);
@@ -91,8 +107,12 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.controller(FabricMasterController);
     this.controller(LightSourceMasterController);
     this.controller(RbacController);
+<<<<<<< Updated upstream
     this.controller(DashboardSavedSmartChartController);
     this.controller(DashboardSavedSmartTableController);
+=======
+    this.controller(MlrRecipeHistoryController);
+>>>>>>> Stashed changes
 
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));
@@ -108,6 +128,11 @@ export class RateCalculatorApiApplication extends BootMixin(
 
     // Bind the HealthService
     this.service(HealthService);
+
+    this.service(RateCalculatorQueueService);
+    this.service(QuotationQueueService);
+    this.service(QuotationWorkflowService);
+    this.service(DeliveryStatusService);
 
 
  

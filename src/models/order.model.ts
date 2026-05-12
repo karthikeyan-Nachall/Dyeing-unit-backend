@@ -1,6 +1,7 @@
 import {Entity, model, property, belongsTo} from '@loopback/repository';
 import {CustomerMaster} from './customer-master.model';
 import {MlrMaster} from './mlr-master.model';
+import {EnquiryItem} from './enquiry-item.model';
 
 @model({
   settings: {
@@ -99,6 +100,89 @@ export class Order extends Entity {
   })
   totalCost?: number;
 
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'enquiry_id', dataType: 'integer'},
+  })
+  enquiryId?: number;
+
+  @belongsTo(
+    () => EnquiryItem,
+    {name: 'enquiryItem'},
+    {
+      type: 'number',
+      required: false,
+      postgresql: {columnName: 'enquiry_item_id', dataType: 'integer'},
+    },
+  )
+  enquiryItemId?: number;
+
+  /** Monotonic version per enquiry line (QUOTATION only). */
+  @property({
+    type: 'number',
+    default: 1,
+    postgresql: {columnName: 'quotation_version', dataType: 'integer'},
+  })
+  quotationVersion?: number;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'parent_quotation_order_id', dataType: 'integer'},
+  })
+  parentQuotationOrderId?: number;
+
+  /** Rate from Rate Calculator snapshot (read-only in UI). */
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'calculated_rate', dataType: 'numeric'},
+  })
+  calculatedRate?: number;
+
+  /** Negotiated / customer-facing rate (editable). */
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'confirmed_rate', dataType: 'numeric'},
+  })
+  confirmedRate?: number;
+
+  @property({
+    type: 'array',
+    itemType: 'number',
+    default: () => [],
+    postgresql: {columnName: 'process_route_ids', dataType: 'jsonb'},
+  })
+  processRouteIds?: number[];
+
+  @property({
+    type: 'array',
+    itemType: 'number',
+    default: () => [],
+    postgresql: {columnName: 'finish_route_ids', dataType: 'jsonb'},
+  })
+  finishRouteIds?: number[];
+
+  /** Per-route negotiated rates for quotations (process + finish). */
+  @property({
+    type: 'array',
+    itemType: 'object',
+    default: () => [],
+    postgresql: {
+      columnName: 'quotation_route_confirmed_rates',
+      dataType: 'jsonb',
+    },
+  })
+  quotationRouteConfirmedRates?: Array<{
+    kind: string;
+    routeId: number;
+    confirmedRate?: number | null;
+  }>;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'quotation_updated_by', dataType: 'integer'},
+  })
+  quotationUpdatedBy?: number;
+
   /** Calculated cost breakdown per stage (JSON array). */
   @property({
     type: 'array',
@@ -138,6 +222,7 @@ export class Order extends Entity {
 export interface OrderRelations {
   customer?: CustomerMaster;
   mlrMaster?: MlrMaster;
+  enquiryItem?: EnquiryItem;
 }
 
 export type OrderWithRelations = Order & OrderRelations;

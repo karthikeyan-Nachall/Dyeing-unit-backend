@@ -1,7 +1,7 @@
 import {Entity, model, property, belongsTo} from '@loopback/repository';
 import {FabricMaster} from './fabric-master.model';
 import {ColorMaster} from './color-master.model';
-import {ProcessRoute} from './process-route.model';
+import {UserManagement} from './user-management.model';
 
 @model({
   settings: {
@@ -24,6 +24,22 @@ export class EnquiryItem extends Entity {
     postgresql: {columnName: 'enquiry_id', dataType: 'integer'},
   })
   enquiryId: number;
+
+  /** Display sequence within enquiry (ENQ10001-1, ENQ10001-2, …) */
+  @property({
+    type: 'number',
+    default: 1,
+    postgresql: {columnName: 'line_no', dataType: 'integer'},
+  })
+  lineNo?: number;
+
+  /** Workflow status (same codes as ENQUIRY_STATUS on frontend) */
+  @property({
+    type: 'number',
+    default: 1,
+    postgresql: {columnName: 'status', dataType: 'integer'},
+  })
+  status?: number;
 
   @property({
     type: 'number',
@@ -69,10 +85,44 @@ export class EnquiryItem extends Entity {
   })
   pantoneCode?: string;
 
+  @property({
+    type: 'string',
+    default: 'Lot Not Received',
+    postgresql: {columnName: 'lot_status', dataType: 'varchar', dataLength: 50},
+  })
+  lotStatus?: string;
+
+  @property({
+    type: 'date',
+    postgresql: {columnName: 'created_at', dataType: 'timestamp'},
+  })
+  createdAt?: string;
+
+  @property({
+    type: 'date',
+    postgresql: {columnName: 'updated_at', dataType: 'timestamp'},
+  })
+  updatedAt?: string;
+
+  @belongsTo(
+    () => UserManagement,
+    {name: 'assignee'},
+    {
+      type: 'number',
+      postgresql: {columnName: 'assigned_to', dataType: 'integer'},
+    },
+  )
+  assignedTo?: number;
+
   constructor(data?: Partial<EnquiryItem>) {
     super(data);
   }
 }
 
-export interface EnquiryItemRelations {}
+export interface EnquiryItemRelations {
+  fabric?: FabricMaster;
+  color?: ColorMaster;
+  assignee?: UserManagement;
+}
+
 export type EnquiryItemWithRelations = EnquiryItem & EnquiryItemRelations;

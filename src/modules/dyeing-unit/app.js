@@ -16,12 +16,19 @@ const app = express();
 const PORT = process.env.PORT;
 
 // Middleware
+// app.use(cors({
+//   origin: [
+//     process.env.FRONTEND_URL 
+//   ],
+//   credentials: true
+// }));
+
 app.use(cors({
-  origin: [
-    process.env.FRONTEND_URL 
-  ],
+  origin: '*',
   credentials: true
 }));
+
+
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 

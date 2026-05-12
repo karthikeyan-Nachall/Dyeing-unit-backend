@@ -16,15 +16,20 @@ import {
   requestBody,
   response,
 } from '@loopback/rest';
+import {inject} from '@loopback/core';
+import {SecurityBindings, UserProfile} from '@loopback/security';
 import { Order } from '../models';
 import { OrderRepository } from '../repositories';
 import { authenticate } from '@loopback/authentication';
+import {QuotationWorkflowService} from '../services/quotation-workflow.service';
 
 @authenticate('jwt')
 export class OrderController {
   constructor(
     @repository(OrderRepository)
     public orderRepository: OrderRepository,
+    @inject('services.QuotationWorkflowService')
+    private quotationWorkflowService: QuotationWorkflowService,
   ) { }
 
   @post('/api/orders')
@@ -70,16 +75,48 @@ export class OrderController {
     payload: any,
   ): Promise<Order> {
     console.log('--- CREATE QUOTATION PAYLOAD ---', JSON.stringify(payload, null, 2));
+    const calcRate =
+      payload.calculatedRate != null
+        ? Number(payload.calculatedRate)
+        : Number(payload.totalCost);
+    const confirmed =
+      payload.confirmedRate != null
+        ? Number(payload.confirmedRate)
+        : calcRate;
+    const procIds = Array.isArray(payload.processRouteIds)
+      ? payload.processRouteIds
+          .map((x: unknown) => Number(x))
+          .filter((x: number) => !Number.isNaN(x))
+      : [];
+    const finIds = Array.isArray(payload.finishRouteIds)
+      ? payload.finishRouteIds
+          .map((x: unknown) => Number(x))
+          .filter((x: number) => !Number.isNaN(x))
+      : [];
+
+    const routeRates = Array.isArray(payload.quotationRouteConfirmedRates)
+      ? payload.quotationRouteConfirmedRates
+      : [];
+
     const orderData: Omit<Order, 'id'> = new Order({
       customerId: payload.customerId,
       colorMasterIds: payload.colorMasterIds,
       mlrId: payload.mlrId,
       totalCost: payload.totalCost,
+      calculatedRate: calcRate,
+      confirmedRate: confirmed,
       costBreakdown: payload.costBreakdown,
       recipe: payload.recipe,
       orderType: 'QUOTATION',
       status: 'PENDING',
-      orderNo: await this.generateSequence('QUT', Number(payload.customerId))
+      orderNo: await this.generateSequence('QUT', Number(payload.customerId)),
+      enquiryId: payload.enquiryId != null ? Number(payload.enquiryId) : undefined,
+      enquiryItemId:
+        payload.enquiryItemId != null ? Number(payload.enquiryItemId) : undefined,
+      quotationVersion: 1,
+      processRouteIds: procIds,
+      finishRouteIds: finIds,
+      quotationRouteConfirmedRates: routeRates,
     });
     console.log('--- CREATING ORDER DATA ---', JSON.stringify(orderData, null, 2));
     return this.orderRepository.create(orderData);
@@ -203,5 +240,66 @@ export class OrderController {
   })
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.orderRepository.deleteById(id);
+  }
+
+  @patch('/api/orders/{id}/quotation-fields')
+  @response(200, {
+    description: 'Updated or new-version quotation order',
+    content: {'application/json': {schema: getModelSchemaRef(Order)}},
+  })
+  async patchQuotationFields(
+    @param.path.number('id') id: number,
+    @requestBody({
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            properties: {
+              confirmedRate: {type: 'number'},
+              processRouteIds: {type: 'array', items: {type: 'number'}},
+              finishRouteIds: {type: 'array', items: {type: 'number'}},
+              quotationRouteConfirmedRates: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    kind: {type: 'string'},
+                    routeId: {type: 'number'},
+                    confirmedRate: {type: 'number'},
+                  },
+                },
+              },
+              mlrId: {type: 'number'},
+              recipe: {type: 'array'},
+              costBreakdown: {type: 'array'},
+              totalCost: {type: 'number'},
+              calculatedRate: {type: 'number'},
+              colorMasterIds: {type: 'array', items: {type: 'number'}},
+            },
+          },
+        },
+      },
+    })
+    body: {
+      confirmedRate?: number;
+      processRouteIds?: number[];
+      finishRouteIds?: number[];
+      quotationRouteConfirmedRates?: Array<{
+        kind: string;
+        routeId: number;
+        confirmedRate?: number | null;
+      }>;
+      mlrId?: number;
+      recipe?: object[];
+      costBreakdown?: object[];
+      totalCost?: number;
+      calculatedRate?: number;
+      colorMasterIds?: number[];
+    },
+    @inject(SecurityBindings.USER) currentUser: UserProfile,
+  ): Promise<Order> {
+    const prof = currentUser as UserProfile & {id?: number};
+    const uid = typeof prof.id === 'number' ? prof.id : undefined;
+    return this.quotationWorkflowService.patchQuotationLineFields(id, body, uid);
   }
 }
