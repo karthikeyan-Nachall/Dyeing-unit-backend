@@ -25,8 +25,5 @@ ALTER TABLE "order"
   ADD CONSTRAINT order_parent_quotation_order_id_fkey
   FOREIGN KEY (parent_quotation_order_id) REFERENCES "order"(id) ON DELETE SET NULL;
 
-CREATE INDEX IF NOT EXISTS idx_order_quotation_enquiry_item ON "order"(enquiry_item_id)
-  WHERE order_type = 'QUOTATION';
-
 CREATE INDEX IF NOT EXISTS idx_order_quotation_enquiry ON "order"(enquiry_id)
   WHERE order_type = 'QUOTATION';
