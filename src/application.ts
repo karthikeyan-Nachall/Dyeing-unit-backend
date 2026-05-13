@@ -48,6 +48,7 @@ import {RbacController} from './controllers/rbac.controller';
 import {DashboardSavedSmartChartController} from './controllers/dashboard-saved-smart-chart.controller';
 import {DashboardSavedSmartTableController} from './controllers/dashboard-saved-smart-table.controller';
 import {MlrRecipeHistoryController} from './controllers/mlr-recipe-history.controller';
+import {SmartChartsArchiveDbController} from './controllers/smart-charts-archive-db.controller';
 import {HealthService} from './services/health.service';
 import {RateCalculatorQueueService} from './services/rate-calculator-queue.service';
 import {QuotationQueueService} from './services/quotation-queue.service';
@@ -101,6 +102,7 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.controller(DashboardSavedSmartChartController);
     this.controller(DashboardSavedSmartTableController);
     this.controller(MlrRecipeHistoryController);
+    this.controller(SmartChartsArchiveDbController);
 
     // Set up default home page
     this.static('/', path.join(__dirname, '../public'));

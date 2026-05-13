@@ -23,7 +23,7 @@ export * from './rbac.controller';
 export * from './process-route.controller';
 export * from './finish-route.controller';
 export * from './dashboard-saved-smart-chart.controller';
-export * from './dashboard-saved-smart-table.controller';
+export * from './smart-charts-archive-db.controller';
 export * from './rate-calculator-queue.controller';
 export * from './batch.controller';
 export * from './enquiry.controller';
