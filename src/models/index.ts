@@ -27,5 +27,6 @@ export * from './mlr-recipe-history.model';
 export * from './finish-route.model';
 export * from './dashboard-saved-smart-chart.model';
 export * from './dashboard-saved-smart-table.model';
+export * from './dashboard-chart-row-layout.model';
 export * from './batch-route-progress.model';
 

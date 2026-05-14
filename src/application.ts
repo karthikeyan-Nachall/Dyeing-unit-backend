@@ -33,6 +33,7 @@ import { PermissionRepository } from './repositories/permission.repository';
 import { RolePermissionRepository } from './repositories/role-permission.repository';
 import { DashboardSavedSmartChartRepository } from './repositories/dashboard-saved-smart-chart.repository';
 import { DashboardSavedSmartTableRepository } from './repositories/dashboard-saved-smart-table.repository';
+import { DashboardChartRowLayoutRepository } from './repositories/dashboard-chart-row-layout.repository';
 import { MlrRecipeHistoryRepository } from './repositories/mlr-recipe-history.repository';
 import {BrandMasterController} from './controllers/brand-master.controller';
 import {MlrMasterController} from './controllers/mlr-master.controller';
@@ -47,6 +48,7 @@ import {LightSourceMasterController} from './controllers/light-source-master.con
 import {RbacController} from './controllers/rbac.controller';
 import {DashboardSavedSmartChartController} from './controllers/dashboard-saved-smart-chart.controller';
 import {DashboardSavedSmartTableController} from './controllers/dashboard-saved-smart-table.controller';
+import {DashboardChartRowLayoutController} from './controllers/dashboard-chart-row-layout.controller';
 import {MlrRecipeHistoryController} from './controllers/mlr-recipe-history.controller';
 import {SmartChartsArchiveDbController} from './controllers/smart-charts-archive-db.controller';
 import {HealthService} from './services/health.service';
@@ -86,6 +88,7 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.repository(RolePermissionRepository);
     this.repository(DashboardSavedSmartChartRepository);
     this.repository(DashboardSavedSmartTableRepository);
+    this.repository(DashboardChartRowLayoutRepository);
     this.repository(MlrRecipeHistoryRepository);
 
     this.controller(BrandMasterController);
@@ -101,6 +104,7 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.controller(RbacController);
     this.controller(DashboardSavedSmartChartController);
     this.controller(DashboardSavedSmartTableController);
+    this.controller(DashboardChartRowLayoutController);
     this.controller(MlrRecipeHistoryController);
     this.controller(SmartChartsArchiveDbController);
 

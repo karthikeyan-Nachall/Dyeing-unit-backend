@@ -27,4 +27,5 @@ export * from './process-route.repository';
 export * from './finish-route.repository';
 export * from './dashboard-saved-smart-chart.repository';
 export * from './dashboard-saved-smart-table.repository';
+export * from './dashboard-chart-row-layout.repository';
 export * from './batch-route-progress.repository';
