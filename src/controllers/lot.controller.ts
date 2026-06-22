@@ -17,7 +17,9 @@ import {
 } from '@loopback/rest';
 import {Lot} from '../models';
 import {LotRepository, EnquiryItemRepository} from '../repositories';
+import {LotInwardService} from '../services/lot-inward.service';
 import {authenticate} from '@loopback/authentication';
+import {inject} from '@loopback/core';
 
 @authenticate('jwt')
 export class LotController {
@@ -26,6 +28,8 @@ export class LotController {
     public lotRepository : LotRepository,
     @repository(EnquiryItemRepository)
     public enquiryItemRepository: EnquiryItemRepository,
+    @inject('services.LotInwardService')
+    public lotInwardService: LotInwardService,
   ) {}
 
   @post('/api/lots')
@@ -158,6 +162,33 @@ export class LotController {
         await this.enquiryItemRepository.updateById(existing.enquiryItemId, updateData);
       }
     }
+  }
+
+  @patch('/api/lots/{id}/map-production-order')
+  @response(200, {
+    description: 'Lot mapped to production order and enquiry line',
+    content: {'application/json': {schema: getModelSchemaRef(Lot)}},
+  })
+  async mapProductionOrder(
+    @param.path.number('id') id: number,
+    @requestBody({
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            required: ['productionOrderId'],
+            properties: {
+              productionOrderId: {type: 'number'},
+              enquiryId: {type: 'number'},
+              enquiryItemId: {type: 'number'},
+            },
+          },
+        },
+      },
+    })
+    body: {productionOrderId: number; enquiryId?: number; enquiryItemId?: number},
+  ): Promise<Lot> {
+    return this.lotInwardService.mapProductionOrder(id, body);
   }
 
   @del('/api/lots/{id}')

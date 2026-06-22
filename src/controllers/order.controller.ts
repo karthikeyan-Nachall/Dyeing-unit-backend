@@ -15,6 +15,7 @@ import {
   del,
   requestBody,
   response,
+  HttpErrors,
 } from '@loopback/rest';
 import {inject} from '@loopback/core';
 import {SecurityBindings, UserProfile} from '@loopback/security';
@@ -22,6 +23,7 @@ import { Order } from '../models';
 import { OrderRepository } from '../repositories';
 import { authenticate } from '@loopback/authentication';
 import {QuotationWorkflowService} from '../services/quotation-workflow.service';
+import {QuotationToOrderService} from '../services/quotation-to-order.service';
 
 @authenticate('jwt')
 export class OrderController {
@@ -30,6 +32,8 @@ export class OrderController {
     public orderRepository: OrderRepository,
     @inject('services.QuotationWorkflowService')
     private quotationWorkflowService: QuotationWorkflowService,
+    @inject('services.QuotationToOrderService')
+    private quotationToOrderService: QuotationToOrderService,
   ) { }
 
   @post('/api/orders')
@@ -50,6 +54,11 @@ export class OrderController {
     })
     order: Omit<Order, 'id'>,
   ): Promise<Order> {
+    if ((order.orderType || 'ORDER').toUpperCase() !== 'QUOTATION') {
+      throw new HttpErrors.Forbidden(
+        'Production orders are created automatically when a quotation is approved.',
+      );
+    }
     if (!order.orderNo) {
       order.orderNo = await this.generateSequence('ORD', Number(order.customerId));
     }
@@ -113,6 +122,8 @@ export class OrderController {
       enquiryId: payload.enquiryId != null ? Number(payload.enquiryId) : undefined,
       enquiryItemId:
         payload.enquiryItemId != null ? Number(payload.enquiryItemId) : undefined,
+      labCardId: payload.labCardId != null ? Number(payload.labCardId) : undefined,
+      purchaseOrderNumber: payload.purchaseOrderNumber?.trim() || undefined,
       quotationVersion: 1,
       processRouteIds: procIds,
       finishRouteIds: finIds,
@@ -120,6 +131,34 @@ export class OrderController {
     });
     console.log('--- CREATING ORDER DATA ---', JSON.stringify(orderData, null, 2));
     return this.orderRepository.create(orderData);
+  }
+
+  @post('/api/orders/convert-from-quotation')
+  @response(200, {
+    description: 'Production order created from approved quotation',
+    content: {'application/json': {schema: getModelSchemaRef(Order)}},
+  })
+  async convertFromQuotation(
+    @requestBody({
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            required: ['enquiryId', 'enquiryItemId'],
+            properties: {
+              enquiryId: {type: 'number'},
+              enquiryItemId: {type: 'number'},
+            },
+          },
+        },
+      },
+    })
+    body: {enquiryId: number; enquiryItemId: number},
+  ): Promise<Order> {
+    return this.quotationToOrderService.convertApprovedQuotationToOrder(
+      Number(body.enquiryId),
+      Number(body.enquiryItemId),
+    );
   }
 
   private async generateSequence(prefix: string, customerId: number): Promise<string> {
@@ -275,6 +314,8 @@ export class OrderController {
               totalCost: {type: 'number'},
               calculatedRate: {type: 'number'},
               colorMasterIds: {type: 'array', items: {type: 'number'}},
+              purchaseOrderNumber: {type: 'string'},
+              forceNewVersion: {type: 'boolean'},
             },
           },
         },
@@ -295,6 +336,8 @@ export class OrderController {
       totalCost?: number;
       calculatedRate?: number;
       colorMasterIds?: number[];
+      purchaseOrderNumber?: string;
+      forceNewVersion?: boolean;
     },
     @inject(SecurityBindings.USER) currentUser: UserProfile,
   ): Promise<Order> {

@@ -92,6 +92,13 @@ export class EnquiryItem extends Entity {
   })
   lotStatus?: string;
 
+  /** Selected lab card locks rate calculation for this line */
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'selected_lab_card_id', dataType: 'integer'},
+  })
+  selectedLabCardId?: number;
+
   @property({
     type: 'date',
     postgresql: {columnName: 'created_at', dataType: 'timestamp'},

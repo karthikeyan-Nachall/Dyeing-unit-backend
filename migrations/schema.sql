@@ -131,7 +131,7 @@ CREATE INDEX IF NOT EXISTS idx_order_mlr ON public."order"(mlr_id);
 -- 9. Process Stage Master
 CREATE TABLE IF NOT EXISTS process_stage_master (
     stage_id       SERIAL PRIMARY KEY,
-    mlr_id         INTEGER NOT NULL REFERENCES mlr_master(id),
+    mlr_id         INTEGER REFERENCES mlr_master(id),
     stage_name     VARCHAR(255) NOT NULL,
     stage_order    INTEGER NOT NULL,
     description    TEXT

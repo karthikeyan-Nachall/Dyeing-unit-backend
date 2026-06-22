@@ -1,5 +1,5 @@
 import {Count, CountSchema, Filter, FilterExcludingWhere, repository, Where} from '@loopback/repository';
-import {post, param, get, getModelSchemaRef, patch, put, del, requestBody, response} from '@loopback/rest';
+import {post, param, get, getModelSchemaRef, patch, put, del, requestBody, response, HttpErrors} from '@loopback/rest';
 import {ProcessStageMaster} from '../models';
 import {ProcessStageMasterRepository} from '../repositories';
 import {authenticate} from '@loopback/authentication';
@@ -17,6 +17,15 @@ export class ProcessStageMasterController {
     @requestBody({content: {'application/json': {schema: getModelSchemaRef(ProcessStageMaster, {title: 'NewStage', exclude: ['stageId']})}}})
     stage: Omit<ProcessStageMaster, 'stageId'>,
   ): Promise<ProcessStageMaster> {
+    if (!stage.stageName?.trim()) {
+      throw new HttpErrors.BadRequest('stageName is required');
+    }
+    if (stage.stageOrder == null) {
+      const latest = await this.processStageRepository.findOne({
+        order: ['stageOrder DESC'],
+      });
+      stage.stageOrder = (latest?.stageOrder ?? 0) + 1;
+    }
     return this.processStageRepository.create(stage);
   }
 

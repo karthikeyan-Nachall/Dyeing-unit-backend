@@ -26,11 +26,15 @@ import {
   EnquiryItemRepository,
   EnquiryItemStatusHistoryRepository,
   EnquiryItemSavedMlrRepository,
+  LotRepository,
+  OrderRepository,
 } from '../repositories';
 import {authenticate} from '@loopback/authentication';
 import {inject} from '@loopback/core';
 import {SecurityBindings, UserProfile} from '@loopback/security';
 import {SfDataSource} from '../datasources';
+import {LabCardLockService} from '../services/lab-card-lock.service';
+import {LotInwardService} from '../services/lot-inward.service';
 
 
 export class EnquiryController {
@@ -49,6 +53,10 @@ export class EnquiryController {
     public enquiryItemStatusHistoryRepository: EnquiryItemStatusHistoryRepository,
     @repository(EnquiryItemSavedMlrRepository)
     public enquiryItemSavedMlrRepository: EnquiryItemSavedMlrRepository,
+    @inject('services.LabCardLockService')
+    private labCardLockService: LabCardLockService,
+    @inject('services.LotInwardService')
+    private lotInwardService: LotInwardService,
     @inject('datasources.sf')
     private readonly dataSource: SfDataSource,
   ) {}
@@ -104,44 +112,8 @@ export class EnquiryController {
     // 1. Determine if it's self-service
     const isSelfService = enquiry.selfService ?? false;
     
-    // 2. Customer Auto-Check/Creation
-    let customerId = enquiry.customerMasterId;
-    console.log(`[Enquiry] Processing customer. Input ID: ${customerId}, Email: ${enquiry.email}`);
-    
-    if (!customerId && enquiry.email && enquiry.email.trim() !== '') {
-      const existingCustomer = await this.customerMasterRepository.findOne({
-        where: {email: enquiry.email.trim()}
-      });
-      
-      if (existingCustomer) {
-        console.log(`[Enquiry] Found existing customer: ${existingCustomer.customerId}`);
-        customerId = existingCustomer.customerId;
-      } else {
-        console.log(`[Enquiry] Creating new customer for email: ${enquiry.email}`);
-        // Create new customer if not found
-        // company name is client name, Full Name is contact person name
-        const customerName = enquiry.companyName || enquiry.customerName;
-        if (!customerName) {
-          throw new HttpErrors.BadRequest('Customer/Company name is required for new email addresses.');
-        }
-        
-        try {
-          const newCustomer = await this.customerMasterRepository.create({
-            customerName: customerName.trim(),
-            contactPerson: enquiry.customerName ? enquiry.customerName.trim() : undefined,
-            email: enquiry.email.trim(),
-            phone: enquiry.phone ? enquiry.phone.trim() : undefined,
-            address: enquiry.companyAddress ? enquiry.companyAddress.trim() : undefined,
-            isActive: true
-          });
-          customerId = newCustomer.customerId;
-          console.log(`[Enquiry] New customer created with ID: ${customerId}`);
-        } catch (err) {
-          console.error('[Enquiry] Failed to create customer:', err);
-          throw new HttpErrors.InternalServerError('Failed to create customer record. Please check if the email is already in use by another company.');
-        }
-      }
-    }
+    // 2. Customer Auto-Check/Creation (match by ID, company name, or email; else create)
+    const customerId = await this.resolveCustomerForEnquiry(enquiry);
 
     // 3. Extract items and clean data
     const items = enquiry.items || [];
@@ -419,12 +391,16 @@ export class EnquiryController {
           schema: {
             type: 'object',
             required: ['lotStatus'],
-            properties: {lotStatus: {type: 'string'}},
+            properties: {
+              lotStatus: {type: 'string'},
+              inwardDcNumber: {type: 'string'},
+              inwardWeight: {type: 'number'},
+            },
           },
         },
       },
     })
-    body: {lotStatus: string},
+    body: {lotStatus: string; inwardDcNumber?: string; inwardWeight?: number},
     @inject(SecurityBindings.USER) currentUser: UserProfile,
   ): Promise<void> {
     const lotStatus = String(body.lotStatus ?? '').trim();
@@ -437,13 +413,16 @@ export class EnquiryController {
     if (!existing) {
       throw new HttpErrors.NotFound('Enquiry line not found');
     }
-    await this.enquiryItemRepository.updateById(itemId, {
+
+    await this.lotInwardService.applyLotStatusChange(
+      enquiryId,
+      itemId,
       lotStatus,
-      updatedAt: new Date().toISOString(),
-    });
-    await this.enquiryRepository.updateById(enquiryId, {
-      updatedAt: new Date().toISOString(),
-    });
+      {
+        inwardDcNumber: body.inwardDcNumber,
+        inwardWeight: body.inwardWeight,
+      },
+    );
 
     await this.enquiryItemStatusHistoryRepository.create({
       enquiryId,
@@ -527,6 +506,10 @@ export class EnquiryController {
     if (!item) {
       throw new HttpErrors.NotFound('Enquiry line not found');
     }
+    await this.labCardLockService.assertLineNotLocked(
+      itemId,
+      'Selected Lab Card exists. Rate Calculation is locked.',
+    );
 
     const procIds = Array.isArray(body.processRouteIds)
       ? body.processRouteIds.map(x => Number(x)).filter(x => !Number.isNaN(x))
@@ -574,5 +557,69 @@ export class EnquiryController {
   })
   async deleteById(@param.path.number('id') id: number): Promise<void> {
     await this.enquiryRepository.deleteById(id);
+  }
+
+  /**
+   * Link enquiry to an existing customer master record or create a new one.
+   * customer_master.customer_name stores the company name.
+   */
+  private async resolveCustomerForEnquiry(enquiry: {
+    customerMasterId?: number;
+    companyName?: string;
+    customerName?: string;
+    email?: string;
+    phone?: string;
+    companyAddress?: string;
+  }): Promise<number | undefined> {
+    if (enquiry.customerMasterId) {
+      return Number(enquiry.customerMasterId);
+    }
+
+    const companyName = (enquiry.companyName || '').trim();
+    const contactPerson = (enquiry.customerName || '').trim();
+    const email = (enquiry.email || '').trim();
+
+    if (companyName) {
+      const byCompany = await this.customerMasterRepository.findOne({
+        where: {customerName: {ilike: companyName}},
+      });
+      if (byCompany?.customerId) {
+        return byCompany.customerId;
+      }
+    }
+
+    if (email) {
+      const byEmail = await this.customerMasterRepository.findOne({
+        where: {email},
+      });
+      if (byEmail?.customerId) {
+        return byEmail.customerId;
+      }
+    }
+
+    const masterName = companyName || contactPerson;
+    if (!masterName) {
+      throw new HttpErrors.BadRequest('Company name is required.');
+    }
+    if (!email) {
+      throw new HttpErrors.BadRequest('Email is required when creating a new customer.');
+    }
+
+    try {
+      const newCustomer = await this.customerMasterRepository.create({
+        customerName: masterName,
+        contactPerson: contactPerson || undefined,
+        email,
+        phone: enquiry.phone?.trim() || undefined,
+        address: enquiry.companyAddress?.trim() || undefined,
+        isActive: true,
+      });
+      return newCustomer.customerId;
+    } catch (err) {
+      console.error('[Enquiry] Failed to create customer:', err);
+      throw new HttpErrors.InternalServerError(
+        'Failed to create customer record. Please check if the email is already in use.',
+      );
+    }
   }
 }

@@ -73,6 +73,8 @@ export class QuotationWorkflowService {
       totalCost?: number;
       calculatedRate?: number;
       colorMasterIds?: number[];
+      purchaseOrderNumber?: string;
+      forceNewVersion?: boolean;
     },
     updatedByUserId?: number,
   ): Promise<Order> {
@@ -113,6 +115,9 @@ export class QuotationWorkflowService {
       if (body.totalCost !== undefined) patch.totalCost = body.totalCost;
       if (body.calculatedRate !== undefined) patch.calculatedRate = body.calculatedRate;
       if (body.colorMasterIds !== undefined) patch.colorMasterIds = body.colorMasterIds;
+      if (body.purchaseOrderNumber !== undefined) {
+        patch.purchaseOrderNumber = body.purchaseOrderNumber.trim() || undefined;
+      }
       await this.orderRepository.updateById(orderId, patch);
       return this.orderRepository.findById(orderId);
     }
@@ -161,9 +166,12 @@ export class QuotationWorkflowService {
           Number(existing.calculatedRate ?? existing.totalCost ?? 0)) ||
       (body.colorMasterIds !== undefined &&
         JSON.stringify(body.colorMasterIds) !==
-          JSON.stringify(existing.colorMasterIds ?? []));
+          JSON.stringify(existing.colorMasterIds ?? [])) ||
+      (body.purchaseOrderNumber !== undefined &&
+        (body.purchaseOrderNumber.trim() || '') !==
+          (existing.purchaseOrderNumber?.trim() || ''));
 
-    if (itemStatus !== 6) {
+    if (itemStatus !== 6 && !body.forceNewVersion) {
       if (!changed) {
         return existing;
       }
@@ -183,11 +191,14 @@ export class QuotationWorkflowService {
       if (body.totalCost !== undefined) patch.totalCost = body.totalCost;
       if (body.calculatedRate !== undefined) patch.calculatedRate = body.calculatedRate;
       if (body.colorMasterIds !== undefined) patch.colorMasterIds = body.colorMasterIds;
+      if (body.purchaseOrderNumber !== undefined) {
+        patch.purchaseOrderNumber = body.purchaseOrderNumber.trim() || undefined;
+      }
       await this.orderRepository.updateById(orderId, patch);
       return this.orderRepository.findById(orderId);
     }
 
-    // Quotation Sent — edits must fork a new version (no overwrite).
+    // Quotation Sent or explicit new-version edit — fork instead of overwrite.
     if (!changed) {
       return existing;
     }
@@ -239,6 +250,11 @@ export class QuotationWorkflowService {
         custDcNo: existing.custDcNo,
         enquiryId: existing.enquiryId,
         enquiryItemId: existing.enquiryItemId,
+        labCardId: existing.labCardId,
+        purchaseOrderNumber:
+          body.purchaseOrderNumber !== undefined
+            ? body.purchaseOrderNumber.trim() || undefined
+            : existing.purchaseOrderNumber,
         quotationVersion: maxVer + 1,
         parentQuotationOrderId: orderId,
         processRouteIds: [...targetProcess],

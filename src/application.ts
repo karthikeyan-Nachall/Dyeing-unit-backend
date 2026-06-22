@@ -55,7 +55,14 @@ import {HealthService} from './services/health.service';
 import {RateCalculatorQueueService} from './services/rate-calculator-queue.service';
 import {QuotationQueueService} from './services/quotation-queue.service';
 import {QuotationWorkflowService} from './services/quotation-workflow.service';
+import {LabCardLockService} from './services/lab-card-lock.service';
 import {DeliveryStatusService} from './services/delivery-status.service';
+import {QuotationToOrderService} from './services/quotation-to-order.service';
+import {LotInwardService} from './services/lot-inward.service';
+import {BatchWorkflowService} from './services/batch-workflow.service';
+import {DeliveryInvoiceService} from './services/delivery-invoice.service';
+import {BatchProductionService} from './services/batch-production.service';
+import {ReportsService} from './services/reports.service';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -126,7 +133,14 @@ export class RateCalculatorApiApplication extends BootMixin(
     this.service(RateCalculatorQueueService);
     this.service(QuotationQueueService);
     this.service(QuotationWorkflowService);
+    this.service(LabCardLockService);
     this.service(DeliveryStatusService);
+    this.service(QuotationToOrderService);
+    this.service(LotInwardService);
+    this.service(BatchWorkflowService);
+    this.service(DeliveryInvoiceService);
+    this.service(BatchProductionService);
+    this.service(ReportsService);
 
 
  

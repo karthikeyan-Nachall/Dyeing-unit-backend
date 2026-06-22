@@ -42,6 +42,7 @@ export interface QueueListRow {
   assigneeName: string | null;
   rowUpdatedAt: string | null;
   rowCreatedAt: string | null;
+  labCardStatus: string | null;
 }
 
 export interface CalculatorQueueContext {
@@ -186,6 +187,17 @@ export class RateCalculatorQueueService {
       LEFT JOIN fabric_master fm ON fm.fabric_id = ei.fabric_id
       LEFT JOIN color_master cm_col ON cm_col.color_master_id = ei.color_id
       LEFT JOIN user_management um ON um.id = ei.assigned_to
+      LEFT JOIN lab_card sel_lc ON sel_lc.id = ei.selected_lab_card_id
+      LEFT JOIN LATERAL (
+        SELECT lc.status
+        FROM lab_card lc
+        WHERE lc.enquiry_item_id = ei.id
+        ORDER BY
+          CASE WHEN lc.status = 'Selected' THEN 0 ELSE 1 END,
+          lc.updated_at DESC NULLS LAST,
+          lc.id DESC
+        LIMIT 1
+      ) lc_latest ON true
       WHERE 1=1
       ${countExtraWhere}
     `;
@@ -197,6 +209,17 @@ export class RateCalculatorQueueService {
       LEFT JOIN fabric_master fm ON fm.fabric_id = ei.fabric_id
       LEFT JOIN color_master cm_col ON cm_col.color_master_id = ei.color_id
       LEFT JOIN user_management um ON um.id = ei.assigned_to
+      LEFT JOIN lab_card sel_lc ON sel_lc.id = ei.selected_lab_card_id
+      LEFT JOIN LATERAL (
+        SELECT lc.status
+        FROM lab_card lc
+        WHERE lc.enquiry_item_id = ei.id
+        ORDER BY
+          CASE WHEN lc.status = 'Selected' THEN 0 ELSE 1 END,
+          lc.updated_at DESC NULLS LAST,
+          lc.id DESC
+        LIMIT 1
+      ) lc_latest ON true
       WHERE 1=1
       ${listExtraWhere}
     `;
@@ -215,6 +238,7 @@ export class RateCalculatorQueueService {
         cm_col.color_name,
         COALESCE(e.updated_by, e.created_by) AS created_by,
         um.username AS assignee_name,
+        COALESCE(sel_lc.status, lc_latest.status) AS lab_card_status,
         GREATEST(
           COALESCE(e.updated_at, e.created_at, NOW()),
           COALESCE(ei.updated_at, ei.created_at, NOW())
@@ -251,6 +275,8 @@ export class RateCalculatorQueueService {
         colorName: r.color_name != null ? String(r.color_name) : null,
         createdBy: r.created_by != null ? String(r.created_by) : null,
         assigneeName: r.assignee_name != null ? String(r.assignee_name) : null,
+        labCardStatus:
+          r.lab_card_status != null ? String(r.lab_card_status) : null,
         rowUpdatedAt:
           r.row_updated_at != null ? String(r.row_updated_at) : null,
         rowCreatedAt:
@@ -299,10 +325,17 @@ export class RateCalculatorQueueService {
     }
 
     const itemSt = Number((selectedItem as {status?: number}).status ?? -1);
-    const allowedForCalculator = [3, 4, 5, 6, 7];
-    if (!allowedForCalculator.includes(itemSt)) {
+    if (itemSt === 13) {
       throw new HttpErrors.BadRequest(
-        'This line is not eligible to open in Rate Calculator from the queue.',
+        'Cancelled enquiry lines cannot open in Rate Calculator.',
+      );
+    }
+    const queueEligibleStatuses = [3, 4, 5, 6, 7];
+    if (!queueEligibleStatuses.includes(itemSt)) {
+      warnings.push(
+        itemSt < 3
+          ? 'Line is not yet forwarded to Rate Calculation; forward the line or save rates when ready.'
+          : 'This line is past quotation; Rate Calculator opens for review of saved rates.',
       );
     }
 

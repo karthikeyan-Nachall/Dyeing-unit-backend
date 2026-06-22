@@ -61,6 +61,12 @@ export class Lot extends Entity {
   )
   quotationId?: number;
 
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'production_order_id', dataType: 'integer'},
+  })
+  productionOrderId?: number;
+
   @belongsTo(
     () => MlrMaster,
     {name: 'mlr'},
@@ -102,6 +108,13 @@ export class Lot extends Entity {
     postgresql: {columnName: 'inward_weight', dataType: 'decimal', precision: 10, scale: 2},
   })
   inwardWeight?: number;
+
+  @property({
+    type: 'number',
+    default: 0,
+    postgresql: {columnName: 'used_lot', dataType: 'decimal', precision: 10, scale: 2},
+  })
+  usedLot?: number;
 
   @belongsTo(
     () => UserManagement,

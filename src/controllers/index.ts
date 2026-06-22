@@ -30,3 +30,7 @@ export * from './batch.controller';
 export * from './enquiry.controller';
 export * from './quotation-queue.controller';
 export * from './enquiry-item.controller';
+export * from './lab-card.controller';
+export * from './company-settings.controller';
+export * from './delivery.controller';
+export * from './reports-workflow.controller';

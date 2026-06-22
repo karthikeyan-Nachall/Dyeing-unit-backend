@@ -1,4 +1,5 @@
-import {Entity, model, property} from '@loopback/repository';
+import {Entity, model, property, belongsTo} from '@loopback/repository';
+import {MachineMaster} from './machine-master.model';
 
 @model({
   settings: {
@@ -44,6 +45,46 @@ export class Batch extends Entity {
   })
   remarks?: string;
 
+  @belongsTo(
+    () => MachineMaster,
+    {name: 'machine'},
+    {
+      type: 'number',
+      postgresql: {columnName: 'machine_master_id', dataType: 'integer'},
+    },
+  )
+  machineMasterId?: number;
+
+  @property({
+    type: 'string',
+    postgresql: {columnName: 'delivery_challan_no', dataType: 'varchar', dataLength: 128},
+  })
+  deliveryChallanNo?: string;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'order_id', dataType: 'integer'},
+  })
+  orderId?: number;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'enquiry_id', dataType: 'integer'},
+  })
+  enquiryId?: number;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'lot_id', dataType: 'integer'},
+  })
+  lotId?: number;
+
+  @property({
+    type: 'string',
+    postgresql: {columnName: 'inward_dc_number', dataType: 'varchar', dataLength: 128},
+  })
+  inwardDcNumber?: string;
+
   @property({
     type: 'string',
     postgresql: {columnName: 'created_at'},
@@ -62,7 +103,7 @@ export class Batch extends Entity {
 }
 
 export interface BatchRelations {
-  // describe navigational properties here
+  machine?: MachineMaster;
 }
 
 export type BatchWithRelations = Batch & BatchRelations;

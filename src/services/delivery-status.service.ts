@@ -99,16 +99,20 @@ export class DeliveryStatusService {
 
       if (allRowsCompleted) {
         const batch = await this.batchRepository.findById(batchInternalId);
-        const wasDelivered =
-          String(batch.status || '').toLowerCase() === 'delivered';
-        if (!wasDelivered) {
-          await this.batchRepository.updateById(batchInternalId, {
-            status: 'Delivered',
-            updatedAt: new Date().toISOString(),
-          });
-          result.batchDelivered = true;
+        const st = String(batch.status || '').toLowerCase();
+        const wasDelivered = st === 'delivered';
+        const wasProductionComplete = st === 'production complete';
+        const wasReady = st === 'ready for delivery';
+        if (!wasDelivered && !wasReady) {
+          const nextStatus = wasProductionComplete ? batch.status : 'Production Complete';
+          if (st !== 'production complete') {
+            await this.batchRepository.updateById(batchInternalId, {
+              status: 'Production Complete',
+              updatedAt: new Date().toISOString(),
+            });
+          }
         }
-        thisBatchDelivered = true;
+        thisBatchDelivered = wasDelivered;
       }
     } else {
       // No workflow configured — treat the batch as already delivered if its

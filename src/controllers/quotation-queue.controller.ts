@@ -28,6 +28,8 @@ export class QuotationQueueController {
     @param.query.string('lotStatus') lotStatus?: string,
     @param.query.number('itemStatus') itemStatus?: number,
     @param.query.string('sortOrder') sortOrder?: 'ASC' | 'DESC',
+    @param.query.number('enquiryId') enquiryId?: number,
+    @param.query.number('enquiryItemId') enquiryItemId?: number,
   ): Promise<{success: boolean; data: {rows: QuotationQueueListRow[]; total: number}}> {
     const st = Number(itemStatus);
     const allowed = [5, 6, 7, 10, 11, 12];
@@ -43,6 +45,8 @@ export class QuotationQueueController {
       lotStatus,
       itemStatus: st,
       sortOrder,
+      enquiryId,
+      enquiryItemId,
     });
     return {success: true, data};
   }

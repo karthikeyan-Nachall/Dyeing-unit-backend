@@ -29,3 +29,7 @@ export * from './dashboard-saved-smart-chart.repository';
 export * from './dashboard-saved-smart-table.repository';
 export * from './dashboard-chart-row-layout.repository';
 export * from './batch-route-progress.repository';
+export * from './lab-card.repository';
+export * from './company-settings.repository';
+export * from './machine-master.repository';
+export * from './delivery-invoice.repository';

@@ -183,6 +183,30 @@ export class Order extends Entity {
   })
   quotationUpdatedBy?: number;
 
+  @property({
+    type: 'string',
+    postgresql: {columnName: 'purchase_order_number', dataType: 'varchar', dataLength: 128},
+  })
+  purchaseOrderNumber?: string;
+
+  @property({
+    type: 'string',
+    postgresql: {columnName: 'inward_dc_number', dataType: 'varchar', dataLength: 128},
+  })
+  inwardDcNumber?: string;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'inward_weight', dataType: 'numeric'},
+  })
+  inwardWeight?: number;
+
+  @property({
+    type: 'number',
+    postgresql: {columnName: 'lab_card_id', dataType: 'integer'},
+  })
+  labCardId?: number;
+
   /** Calculated cost breakdown per stage (JSON array). */
   @property({
     type: 'array',

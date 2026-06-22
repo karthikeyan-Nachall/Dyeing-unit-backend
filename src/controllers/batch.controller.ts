@@ -22,17 +22,77 @@ import {authenticate} from '@loopback/authentication';
 import {inject} from '@loopback/core';
 import {SecurityBindings, UserProfile} from '@loopback/security';
 import {DeliveryStatusService} from '../services/delivery-status.service';
+import {BatchWorkflowService} from '../services/batch-workflow.service';
+import {BatchProductionService} from '../services/batch-production.service';
 
 @authenticate('jwt')
 export class BatchController {
   constructor(
     @repository(BatchRepository)
-    public batchRepository : BatchRepository,
+    public batchRepository: BatchRepository,
     @repository(EnquiryItemRepository)
-    public enquiryItemRepository : EnquiryItemRepository,
+    public enquiryItemRepository: EnquiryItemRepository,
     @inject('services.DeliveryStatusService')
     private readonly deliveryStatusService: DeliveryStatusService,
+    @inject('services.BatchWorkflowService')
+    private readonly batchWorkflowService: BatchWorkflowService,
+    @inject('services.BatchProductionService')
+    private readonly batchProductionService: BatchProductionService,
   ) {}
+
+  @get('/api/batches/machine-load')
+  @response(200, {
+    description: 'Active kg loaded on machine for same fabric (cross-enquiry)',
+  })
+  async getMachineLoad(
+    @param.query.number('machineMasterId') machineMasterId: number,
+    @param.query.string('fabricName') fabricName?: string,
+  ): Promise<{loadKg: number; maxCapacity?: number | null}> {
+    const loadKg = await this.batchWorkflowService.getMachineActiveLoadKg(
+      machineMasterId,
+      fabricName,
+    );
+    return {loadKg};
+  }
+
+  @get('/api/batches/summary/line/{enquiryItemId}')
+  @response(200, {description: 'Batch summaries with status and machine hours'})
+  async listSummariesForLine(
+    @param.path.number('enquiryItemId') enquiryItemId: number,
+  ) {
+    const data = await this.batchProductionService.listSummariesForLine(enquiryItemId);
+    return {success: true, data};
+  }
+
+  @post('/api/batches/{id}/move-to-delivery')
+  @response(200, {description: 'Move completed batch to delivery queue'})
+  async moveToDelivery(@param.path.number('id') id: number) {
+    const data = await this.batchProductionService.moveToDelivery(id);
+    return {success: true, data};
+  }
+
+  @post('/api/batches/{id}/mark-delivered')
+  @response(200, {description: 'Mark batch as delivered from delivery section'})
+  async markDelivered(
+    @param.path.number('id') id: number,
+    @inject(SecurityBindings.USER, {optional: true}) currentUser?: UserProfile,
+  ) {
+    const data = await this.batchProductionService.markDelivered(id);
+    try {
+      const batch = await this.batchRepository.findById(id);
+      const ei = await this.enquiryItemRepository.findById(batch.enquiryItemId);
+      const changedBy = currentUser?.username || currentUser?.name || 'system';
+      await this.deliveryStatusService.cascade(
+        id,
+        batch.enquiryItemId,
+        ei.enquiryId,
+        changedBy,
+      );
+    } catch (err) {
+      console.error('Delivery cascade failed:', err);
+    }
+    return {success: true, data};
+  }
 
   @post('/api/batches')
   @response(200, {
@@ -43,28 +103,27 @@ export class BatchController {
     @requestBody({
       content: {
         'application/json': {
-          schema: getModelSchemaRef(Batch, {
-            title: 'NewBatch',
-            exclude: ['id', 'batchId', 'createdAt', 'updatedAt'],
-          }),
+          schema: {
+            type: 'object',
+            required: ['enquiryItemId', 'quantity', 'machineMasterId'],
+            properties: {
+              enquiryItemId: {type: 'number'},
+              quantity: {type: 'number'},
+              remarks: {type: 'string'},
+              machineMasterId: {type: 'number'},
+            },
+          },
         },
       },
     })
-    batch: Omit<Batch, 'id'>,
+    batch: {
+      enquiryItemId: number;
+      quantity: number;
+      remarks?: string;
+      machineMasterId: number;
+    },
   ): Promise<Batch> {
-    // Generate Unique Batch ID: BT-{EnquiryNo}-{Sequence}
-    const ei = await this.enquiryItemRepository.findById(batch.enquiryItemId);
-    const enqNo = 10000 + ei.enquiryId;
-    const count = await this.batchRepository.count({enquiryItemId: batch.enquiryItemId});
-    const uniquePart = (count.count + 1).toString().padStart(4, '0');
-    const batchId = `BT-${enqNo}-${uniquePart}`;
-
-    return this.batchRepository.create({
-      ...batch,
-      batchId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    return this.batchWorkflowService.createBatch(batch);
   }
 
   @get('/api/batches/count')
@@ -72,9 +131,7 @@ export class BatchController {
     description: 'Batch model count',
     content: {'application/json': {schema: CountSchema}},
   })
-  async count(
-    @param.where(Batch) where?: Where<Batch>,
-  ): Promise<Count> {
+  async count(@param.where(Batch) where?: Where<Batch>): Promise<Count> {
     return this.batchRepository.count(where);
   }
 
@@ -90,9 +147,7 @@ export class BatchController {
       },
     },
   })
-  async find(
-    @param.filter(Batch) filter?: Filter<Batch>,
-  ): Promise<Batch[]> {
+  async find(@param.filter(Batch) filter?: Filter<Batch>): Promise<Batch[]> {
     return this.batchRepository.find(filter);
   }
 
@@ -126,15 +181,13 @@ export class BatchController {
   })
   async findById(
     @param.path.number('id') id: number,
-    @param.filter(Batch, {exclude: 'where'}) filter?: FilterExcludingWhere<Batch>
+    @param.filter(Batch, {exclude: 'where'}) filter?: FilterExcludingWhere<Batch>,
   ): Promise<Batch> {
     return this.batchRepository.findById(id, filter);
   }
 
   @patch('/api/batches/{id}')
-  @response(204, {
-    description: 'Batch PATCH success',
-  })
+  @response(204, {description: 'Batch PATCH success'})
   async updateById(
     @param.path.number('id') id: number,
     @requestBody({
@@ -152,10 +205,6 @@ export class BatchController {
       updatedAt: new Date().toISOString(),
     });
 
-    // When a batch's status is touched (e.g. an admin marks it Delivered
-    // manually), re-evaluate the enquiry-item / enquiry layers so the change
-    // propagates upward through the same centralized rules used by stage
-    // completion.
     if (
       typeof batch.status === 'string' &&
       String(batch.status).toLowerCase() === 'delivered'
@@ -163,8 +212,7 @@ export class BatchController {
       try {
         const stored = await this.batchRepository.findById(id);
         const ei = await this.enquiryItemRepository.findById(stored.enquiryItemId);
-        const changedBy =
-          currentUser?.username || currentUser?.name || 'system';
+        const changedBy = currentUser?.username || currentUser?.name || 'system';
         await this.deliveryStatusService.cascade(
           id,
           stored.enquiryItemId,
@@ -178,10 +226,8 @@ export class BatchController {
   }
 
   @del('/api/batches/{id}')
-  @response(204, {
-    description: 'Batch DELETE success',
-  })
+  @response(204, {description: 'Batch DELETE success'})
   async deleteById(@param.path.number('id') id: number): Promise<void> {
-    await this.batchRepository.deleteById(id);
+    await this.batchWorkflowService.deleteBatch(id);
   }
 }
